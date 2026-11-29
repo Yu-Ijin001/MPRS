@@ -99,4 +99,8 @@ services:
       - key: SERVICE_NAMES
         value: notification-service,customer-service,operations-service
       - key: JAVA_OPTS
-        value: "-Xms24m -Xmx96m -XX:MaxMetaspaceSize=80m -XX:+UseSerialGC"
+        value: "-Xms16m -Xmx64m -XX:MaxMetaspaceSize=64m -XX:ReservedCodeCacheSize=24m -Xss256k -XX:+UseSerialGC"
+      - key: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+        value: "3"
+      - key: SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE
+        value: "1"

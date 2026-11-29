@@ -69,8 +69,14 @@ public class EmailVerificationService {
     @Value("${spring.mail.password:}")
     private String mailPassword;
 
+    @Value("${MAIL_WEBHOOK_URL:}")
+    private String mailWebhookUrl;
+
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    private final HttpClient httpClient = HttpClient.newBuilder()
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
 
     @Autowired
     public EmailVerificationService(EmailVerificationRepository verificationRepository,
@@ -348,6 +354,12 @@ public class EmailVerificationService {
     }
 
     private boolean dispatchMimeOtpEmail(String toEmail, String subject, String plainText, String htmlBody, String logTag) {
+        if (mailWebhookUrl != null && !mailWebhookUrl.isBlank()) {
+            if (sendViaWebhook(toEmail, subject, plainText, htmlBody, logTag)) {
+                return true;
+            }
+        }
+
         if (mailHost != null && mailHost.toLowerCase().contains("mailjet")
                 && mailUsername != null && !mailUsername.isBlank()
                 && mailPassword != null && !mailPassword.isBlank()) {
@@ -369,6 +381,37 @@ public class EmailVerificationService {
             return true;
         } catch (Exception e) {
             log.warn("[{}] SMTP delivery notice for {}: {}", logTag, toEmail, e.getMessage());
+            return false;
+        }
+    }
+
+    private boolean sendViaWebhook(String toEmail, String subject, String plainText, String htmlBody, String logTag) {
+        try {
+            Map<String, Object> payload = Map.of(
+                    "to", toEmail,
+                    "subject", subject,
+                    "htmlBody", htmlBody != null ? htmlBody : "",
+                    "textBody", plainText != null ? plainText : "",
+                    "fromName", mailFromName
+            );
+            String json = objectMapper.writeValueAsString(payload);
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(mailWebhookUrl.trim()))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() >= 200 && response.statusCode() < 300
+                    && (response.body() == null || !response.body().contains("\"ok\":false"))) {
+                log.info("[{}] Verification code email dispatched via Google Apps Script HTTPS to {}", logTag, toEmail);
+                return true;
+            }
+            log.warn("[{}] Webhook returned status {}: {}", logTag, response.statusCode(), response.body());
+            return false;
+        } catch (Exception e) {
+            log.warn("[{}] Webhook error for {}: {}", logTag, toEmail, e.getMessage());
             return false;
         }
     }

@@ -30,6 +30,8 @@ envVarGroups:
         sync: false
       - key: MAIL_FROM
         sync: false
+      - key: MAIL_WEBHOOK_URL
+        sync: false
       - key: TEXTBEE_API_KEY
         sync: false
       - key: TEXTBEE_DEVICE_ID

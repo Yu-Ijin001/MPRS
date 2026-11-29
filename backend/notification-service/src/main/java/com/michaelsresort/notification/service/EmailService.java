@@ -54,8 +54,14 @@ public class EmailService {
     @Value("${spring.mail.password:}")
     private String mailPassword;
 
+    @Value("${MAIL_WEBHOOK_URL:}")
+    private String mailWebhookUrl;
+
     private final ObjectMapper objectMapper = new ObjectMapper();
-    private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+    private final HttpClient httpClient = HttpClient.newBuilder()
+            .followRedirects(HttpClient.Redirect.NORMAL)
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
 
     @Autowired
     public EmailService(@Autowired(required = false) JavaMailSender mailSender,
@@ -135,7 +141,14 @@ public class EmailService {
             return false;
         }
 
-        // Use Mailjet HTTPS API v3.1 (port 443) when configured for Mailjet — bypasses Render Free SMTP port 587 block
+        // Primary Option: Google Apps Script HTTPS Webhook (sends directly from Gmail servers -> Inbox, never Spam)
+        if (mailWebhookUrl != null && !mailWebhookUrl.isBlank()) {
+            if (sendViaWebhook(toEmail, subject, htmlContent)) {
+                return true;
+            }
+        }
+
+        // Fallback: Mailjet HTTPS API v3.1 (port 443) when configured for Mailjet — bypasses Render Free SMTP port 587 block
         if (mailHost != null && mailHost.toLowerCase().contains("mailjet")
                 && mailUsername != null && !mailUsername.isBlank()
                 && mailPassword != null && !mailPassword.isBlank()) {
@@ -162,6 +175,40 @@ public class EmailService {
             return true;
         } catch (Exception e) {
             log.warn("[EMAIL SERVICE] Could not dispatch email via SMTP (dev/simulation fallback active): {}", e.getMessage());
+            return false;
+        }
+    }
+
+    private boolean sendViaWebhook(String toEmail, String subject, String htmlContent) {
+        try {
+            String plainText = htmlContent != null
+                    ? htmlContent.replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ").trim()
+                    : "";
+            Map<String, Object> payload = Map.of(
+                    "to", toEmail,
+                    "subject", subject,
+                    "htmlBody", htmlContent != null ? htmlContent : "",
+                    "textBody", plainText,
+                    "fromName", mailFromName
+            );
+            String json = objectMapper.writeValueAsString(payload);
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(mailWebhookUrl.trim()))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() >= 200 && response.statusCode() < 300
+                    && (response.body() == null || !response.body().contains("\"ok\":false"))) {
+                log.info("[EMAIL SERVICE] Real email dispatched via Google Apps Script HTTPS to {}", toEmail);
+                return true;
+            }
+            log.warn("[EMAIL SERVICE] Webhook returned status {}: {}", response.statusCode(), response.body());
+            return false;
+        } catch (Exception e) {
+            log.warn("[EMAIL SERVICE] Webhook error for {}: {}", toEmail, e.getMessage());
             return false;
         }
     }

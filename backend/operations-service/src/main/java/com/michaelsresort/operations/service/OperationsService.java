@@ -120,9 +120,10 @@ public class OperationsService {
 
     @Transactional
     public void updateResortSetting(String key, String value) {
+        String safeValue = value != null ? value : "";
         ResortSetting setting = settingRepository.findBySettingKey(key)
-                .orElse(new ResortSetting(key, value));
-        setting.setSettingValue(value);
+                .orElse(new ResortSetting(key, safeValue));
+        setting.setSettingValue(safeValue);
         settingRepository.save(setting);
     }
 

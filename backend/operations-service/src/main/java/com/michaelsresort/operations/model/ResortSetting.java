@@ -13,7 +13,7 @@ public class ResortSetting {
     @Column(name = "setting_key", unique = true, nullable = false)
     private String settingKey;
 
-    @Column(name = "setting_value", nullable = false, length = 1000)
+    @Column(name = "setting_value", nullable = false, columnDefinition = "LONGTEXT")
     private String settingValue;
 
     public ResortSetting() {}

@@ -2853,11 +2853,13 @@ function renderWizardStep4() {
       <p style="font-size:0.85rem; color:#3b82f6; margin-top:4px;">Scan using your GCash app to pay <strong>${formatPHP(dueAmount)}</strong></p>
 
       <div class="gcash-qr-wrap">
-        ${generateQRCodeSVG(`GCASH:09165203311:MICHAEL_RESORT:${dueAmount}`, 146)}
+        ${(MPRStore.get()?.resort?.gcashQrImage)
+          ? `<img src="${MPRStore.get().resort.gcashQrImage}" alt="GCash QR Code" style="width:160px; height:160px; object-fit:contain; border-radius:8px; display:block;" />`
+          : generateQRCodeSVG(`GCASH:09165203311:MICHAEL_RESORT:${dueAmount}`, 146)}
       </div>
 
       <div style="font-size:0.85rem; color:var(--text-title); font-weight:600;">
-        Michael's Private Resort • GCash: 0916-520-3311 (Michael R.)
+        ${String(MPRStore.get()?.resort?.name || "Michael's Private Resort").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))} • GCash: ${String(MPRStore.get()?.resort?.gcashNumber || '0916-520-3311 (Michael R.)').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
       </div>
       <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">
         After sending via GCash, please enter your transaction reference number and attach screenshot proof below.
@@ -5905,7 +5907,12 @@ function renderAdminFacilities(container) {
 // ==========================================================================
 function renderAdminSettings(container) {
   const data = MPRStore.get();
-  const res = data.resort;
+  const res = data.resort || {};
+  window.__pendingAdminGcashQr = res.gcashQrImage || '';
+
+  const qrPreviewHtml = window.__pendingAdminGcashQr
+    ? `<img src="${window.__pendingAdminGcashQr}" alt="GCash QR Code" style="width:128px; height:128px; object-fit:contain; border-radius:8px; background:#fff; padding:4px; border:1px solid var(--border-light);" />`
+    : generateQRCodeSVG(`GCASH:09165203311:MICHAEL_RESORT:1000`, 120);
 
   container.innerHTML = `
     <div class="admin-topbar">
@@ -5956,6 +5963,31 @@ function renderAdminSettings(container) {
           <div class="form-group col-span-2">
             <label class="form-label">Admin GCash Account</label>
             <input type="text" class="form-input" id="cfg-gcash" value="${res.gcashNumber}" />
+          </div>
+          <div class="form-group col-span-2">
+            <label class="form-label">GCash Payment QR Code (Shown to Guests on Step 3)</label>
+            <div style="display:flex; align-items:center; gap:18px; flex-wrap:wrap; padding:14px; border:1px dashed var(--border-light); border-radius:12px; background:var(--bg-subtle);">
+              <div id="cfg-gcash-qr-preview" style="display:flex; align-items:center; justify-content:center; min-width:128px; min-height:128px; background:#fff; border-radius:10px; padding:6px;">
+                ${qrPreviewHtml}
+              </div>
+              <div style="flex:1; min-width:220px;">
+                <div id="cfg-gcash-qr-status" style="font-size:0.85rem; font-weight:600; color:var(--text-title); margin-bottom:6px;">
+                  ${window.__pendingAdminGcashQr ? 'Custom GCash QR Code Uploaded' : 'Using Default Generated QR Code'}
+                </div>
+                <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:10px;">
+                  Upload your GCash QR image (PNG/JPG). Click <strong>Update Settings</strong> below to apply it for all guest bookings.
+                </p>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                  <label class="btn-outline" style="cursor:pointer; padding:7px 14px; font-size:0.82rem; display:inline-flex; align-items:center; gap:6px;">
+                    Upload New QR
+                    <input type="file" id="cfg-gcash-qr-file" accept="image/*" style="display:none;" onchange="handleAdminGcashQrUpload(event)" />
+                  </label>
+                  <button type="button" class="btn-outline" style="padding:7px 14px; font-size:0.82rem; color:#b91c1c; border-color:#fecaca;" onclick="resetAdminGcashQr()">
+                    Reset to Default QR
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
           <div class="form-group col-span-2">
             <label class="form-label">Resort Address</label>
@@ -7874,12 +7906,75 @@ function submitAdminSettingsPasswordChange() {
   showToast('Admin password successfully updated!', '🔑');
 }
 
+function handleAdminGcashQrUpload(event) {
+  const file = event?.target?.files?.[0];
+  if (!file) return;
+  if (!file.type.startsWith('image/')) {
+    showToast('Please select a valid image file (PNG or JPG).', '⚠️');
+    return;
+  }
+
+  const applyQrDataUrl = (dataUrl) => {
+    window.__pendingAdminGcashQr = dataUrl;
+    const preview = document.getElementById('cfg-gcash-qr-preview');
+    const statusEl = document.getElementById('cfg-gcash-qr-status');
+    if (preview) {
+      preview.innerHTML = `<img src="${dataUrl}" alt="GCash QR Code" style="width:128px; height:128px; object-fit:contain; border-radius:8px; background:#fff; padding:4px; border:1px solid var(--border-light);" />`;
+    }
+    if (statusEl) {
+      statusEl.textContent = 'New GCash QR ready — click "Update Settings" to save.';
+    }
+  };
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const rawUrl = e.target.result;
+    const img = new Image();
+    img.onload = () => {
+      const maxDim = 420;
+      const scale = Math.min(1, maxDim / Math.max(img.width || maxDim, img.height || maxDim));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      applyQrDataUrl(canvas.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = () => applyQrDataUrl(rawUrl);
+    img.src = rawUrl;
+  };
+  reader.readAsDataURL(file);
+}
+window.handleAdminGcashQrUpload = handleAdminGcashQrUpload;
+
+function resetAdminGcashQr() {
+  window.__pendingAdminGcashQr = '';
+  const fileInput = document.getElementById('cfg-gcash-qr-file');
+  if (fileInput) fileInput.value = '';
+  const preview = document.getElementById('cfg-gcash-qr-preview');
+  const statusEl = document.getElementById('cfg-gcash-qr-status');
+  if (preview) {
+    preview.innerHTML = generateQRCodeSVG(`GCASH:09165203311:MICHAEL_RESORT:1000`, 120);
+  }
+  if (statusEl) {
+    statusEl.textContent = 'Default QR restored — click "Update Settings" to save.';
+  }
+}
+window.resetAdminGcashQr = resetAdminGcashQr;
+
 function saveAdminResortSettings() {
   if (!requireAdminAuthentication()) return;
   const name = document.getElementById('cfg-resort-name')?.value.trim();
   const hours = document.getElementById('cfg-operating-hours')?.value.trim();
   const gcashNumber = document.getElementById('cfg-gcash')?.value.trim();
   const location = document.getElementById('cfg-address')?.value.trim();
+  const gcashQrImage = typeof window.__pendingAdminGcashQr === 'string'
+    ? window.__pendingAdminGcashQr
+    : (MPRStore.get()?.resort?.gcashQrImage || '');
 
   const data = MPRStore.get();
   if (!data.resort) data.resort = {};
@@ -7887,6 +7982,7 @@ function saveAdminResortSettings() {
   if (hours) data.resort.hours = hours;
   if (gcashNumber) data.resort.gcashNumber = gcashNumber;
   if (location) data.resort.location = location;
+  data.resort.gcashQrImage = gcashQrImage;
 
   MPRStore.save(data);
 
@@ -7895,7 +7991,8 @@ function saveAdminResortSettings() {
       resortName: name,
       operatingHours: hours,
       gcashNumber: gcashNumber,
-      location: location
+      location: location,
+      gcashQrImage: gcashQrImage
     }).catch(err => console.warn('[TiDB Cloud] Settings sync info:', err));
   }
 

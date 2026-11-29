@@ -2532,8 +2532,9 @@ function openOtpModal(targetEmail, name) {
         showToast(`Verification code sent to ${email}! Please check your email inbox.`, '✓');
       } else {
         if (hintEl) {
+          const detail = (res && (res.error || res.data?.message)) ? ` (${res.error || res.data.message})` : '';
           hintEl.style.display = 'block';
-          hintEl.innerHTML = `⚠️ <strong>Could not send verification email:</strong> Please check your connection or ensure the backend server is running, then click <strong>Resend Code</strong>.`;
+          hintEl.innerHTML = `⚠️ <strong>Could not send verification email${detail}:</strong> Please check your connection or SMTP settings, then click <strong>Resend Code</strong>.`;
         }
       }
     }).catch(err => {

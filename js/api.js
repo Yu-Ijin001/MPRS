@@ -362,6 +362,7 @@ const MPRApi = {
   async sendEmail(req) {
     return this.request('/notifications/email/send', {
       method: 'POST',
+      timeout: 45000,
       body: JSON.stringify(req)
     });
   },

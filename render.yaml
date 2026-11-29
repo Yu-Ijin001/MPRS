@@ -57,9 +57,9 @@ services:
     envVars:
       - fromGroup: mpr-shared-env
       - key: SERVICE_NAMES
-        value: auth-service,notification-service,api-gateway
+        value: auth-service,notification-service
       - key: JAVA_OPTS
-        value: "-Xms16m -Xmx56m -XX:MaxMetaspaceSize=56m -XX:ReservedCodeCacheSize=20m -Xss256k -XX:+UseSerialGC"
+        value: "-Xms32m -Xmx128m -XX:MaxMetaspaceSize=104m -XX:+UseSerialGC"
       - key: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
         value: "3"
       - key: SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE
@@ -67,13 +67,13 @@ services:
       - key: EUREKA_ENABLED
         value: "false"
       - key: AUTH_SERVICE_URI
-        value: http://localhost:8081
+        value: http://127.0.0.1:8081
       - key: RESERVATION_SERVICE_URI
         value: https://mpr-booking-pay.onrender.com
       - key: PAYMENT_SERVICE_URI
         value: https://mpr-booking-pay.onrender.com
       - key: NOTIFICATION_SERVICE_URI
-        value: http://localhost:8084
+        value: http://127.0.0.1:8084
       - key: CUSTOMER_SERVICE_URI
         value: https://mpr-admin-notify.onrender.com
       - key: OPERATIONS_SERVICE_URI

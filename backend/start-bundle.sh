@@ -78,34 +78,53 @@ server {
     listen ${PORT:-10000};
     server_name _;
 
+    location /api/v1/auth {
+        proxy_pass ${AUTH_SERVICE_URI:-http://127.0.0.1:8081};
+        proxy_http_version 1.1;
+        proxy_ssl_server_name on;
+        proxy_set_header Host \$proxy_host;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+    }
     location /api/v1/reservations {
-        proxy_pass http://127.0.0.1:8082;
-        proxy_set_header Host \$host;
+        proxy_pass ${RESERVATION_SERVICE_URI:-http://127.0.0.1:8082};
+        proxy_http_version 1.1;
+        proxy_ssl_server_name on;
+        proxy_set_header Host \$proxy_host;
         proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
     }
     location /api/v1/payments {
-        proxy_pass http://127.0.0.1:8083;
-        proxy_set_header Host \$host;
+        proxy_pass ${PAYMENT_SERVICE_URI:-http://127.0.0.1:8083};
+        proxy_http_version 1.1;
+        proxy_ssl_server_name on;
+        proxy_set_header Host \$proxy_host;
         proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
     }
     location /api/v1/receipts {
-        proxy_pass http://127.0.0.1:8083;
-        proxy_set_header Host \$host;
+        proxy_pass ${PAYMENT_SERVICE_URI:-http://127.0.0.1:8083};
+        proxy_http_version 1.1;
+        proxy_ssl_server_name on;
+        proxy_set_header Host \$proxy_host;
         proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
     }
     location /api/v1/notifications {
-        proxy_pass http://127.0.0.1:8084;
-        proxy_set_header Host \$host;
+        proxy_pass ${NOTIFICATION_SERVICE_URI:-http://127.0.0.1:8084};
+        proxy_http_version 1.1;
+        proxy_ssl_server_name on;
+        proxy_set_header Host \$proxy_host;
         proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
     }
     location /api/v1/customers {
-        proxy_pass http://127.0.0.1:8085;
-        proxy_set_header Host \$host;
+        proxy_pass ${CUSTOMER_SERVICE_URI:-http://127.0.0.1:8085};
+        proxy_http_version 1.1;
+        proxy_ssl_server_name on;
+        proxy_set_header Host \$proxy_host;
         proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
     }
     location /api/v1/operations {
-        proxy_pass http://127.0.0.1:8086;
-        proxy_set_header Host \$host;
+        proxy_pass ${OPERATIONS_SERVICE_URI:-http://127.0.0.1:8086};
+        proxy_http_version 1.1;
+        proxy_ssl_server_name on;
+        proxy_set_header Host \$proxy_host;
         proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
     }
     location / {

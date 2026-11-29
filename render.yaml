@@ -69,7 +69,7 @@ services:
       - key: PAYMENT_SERVICE_URI
         value: https://mpr-booking-pay.onrender.com
       - key: NOTIFICATION_SERVICE_URI
-        value: https://mpr-admin-notify.onrender.com
+        value: https://mpr-notify-service.onrender.com
       - key: CUSTOMER_SERVICE_URI
         value: https://mpr-admin-notify.onrender.com
       - key: OPERATIONS_SERVICE_URI
@@ -97,10 +97,23 @@ services:
     envVars:
       - fromGroup: mpr-shared-env
       - key: SERVICE_NAMES
-        value: notification-service,customer-service,operations-service
+        value: customer-service,operations-service
       - key: JAVA_OPTS
-        value: "-Xms16m -Xmx64m -XX:MaxMetaspaceSize=64m -XX:ReservedCodeCacheSize=24m -Xss256k -XX:+UseSerialGC"
+        value: "-Xms32m -Xmx128m -XX:MaxMetaspaceSize=96m -XX:+UseSerialGC"
       - key: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
         value: "3"
       - key: SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE
         value: "1"
+
+  - type: web
+    name: mpr-notify-service
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    envVars:
+      - fromGroup: mpr-shared-env
+      - key: SERVICE_NAME
+        value: notification-service
+      - key: JAVA_OPTS
+        value: "-Xms32m -Xmx192m -XX:+UseSerialGC"

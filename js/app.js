@@ -2214,6 +2214,11 @@ function goToWizardStep(stepNum) {
 function renderWizardStep2() {
   const bw = AppState.bookingWizard;
 
+  // Silently wake up Render backend/notification-service while guest fills out Step 2
+  if (window.MPRApi && MPRApi.BASE_URL && typeof fetch === 'function') {
+    fetch(`${MPRApi.BASE_URL}/notifications/sms`, { method: 'GET' }).catch(() => {});
+  }
+
   return `
     <div class="wizard-header">
       <h2 class="wizard-title">Step 2 — Guest & Contact Information</h2>
@@ -2517,33 +2522,48 @@ function openOtpModal(targetEmail, name) {
   const hintEl = document.getElementById('otp-simulation-hint');
   if (hintEl) hintEl.style.display = 'none';
 
-  // Dispatch real Email OTP via Spring Boot SMTP Mail Service
+  // Dispatch real Email OTP via Spring Boot SMTP Mail Service (with auto-retry on Render cold-start 502/503)
   if (window.MPRApi && typeof window.MPRApi.sendEmail === 'function') {
-    window.MPRApi.sendEmail({
+    const emailPayload = {
       to: email,
       subject: `Your Booking Verification Code is ${code} — Michael's Private Resort`,
       recipientName: guestName,
       body: buildBookingOtpEmailHtml(guestName, code),
       type: 'booking_email_otp'
-    }).then(res => {
-      console.log('✅ [SMTP Email Service] Dispatch response:', res);
-      if (res && res.ok && res.data && res.data.sent === true) {
-        if (hintEl) hintEl.style.display = 'none';
-        showToast(`Verification code sent to ${email}! Please check your email inbox.`, '✓');
-      } else {
-        if (hintEl) {
-          const detail = (res && (res.error || res.data?.message)) ? ` (${res.error || res.data.message})` : '';
-          hintEl.style.display = 'block';
-          hintEl.innerHTML = `⚠️ <strong>Could not send verification email${detail}:</strong> Please check your connection or SMTP settings, then click <strong>Resend Code</strong>.`;
+    };
+
+    const dispatchWithRetry = (attempt = 1) => {
+      const maxAttempts = 3;
+      window.MPRApi.sendEmail(emailPayload).then(res => {
+        console.log('✅ [SMTP Email Service] Dispatch response:', res);
+        if (res && res.ok && res.data && res.data.sent === true) {
+          if (hintEl) hintEl.style.display = 'none';
+          showToast(`Verification code sent to ${email}! Please check your email inbox.`, '✓');
+        } else if (res && (res.status === 502 || res.status === 503 || res.status === 504 || res.offline) && attempt < maxAttempts) {
+          if (hintEl) {
+            hintEl.style.display = 'block';
+            hintEl.innerHTML = `⏳ <strong>Waking up email server...</strong> Please wait a moment while we send your verification code (attempt ${attempt + 1}/${maxAttempts}).`;
+          }
+          setTimeout(() => dispatchWithRetry(attempt + 1), 10000);
+        } else {
+          if (hintEl) {
+            const detail = (res && (res.error || res.data?.message)) ? ` (${res.error || res.data.message})` : '';
+            hintEl.style.display = 'block';
+            hintEl.innerHTML = `⚠️ <strong>Could not send verification email${detail}:</strong> Please check your connection or SMTP settings, then click <strong>Resend Code</strong>.`;
+          }
         }
-      }
-    }).catch(err => {
-      console.warn('[SMTP Email Service] Dispatch notice:', err);
-      if (hintEl) {
-        hintEl.style.display = 'block';
-        hintEl.innerHTML = `⚠️ <strong>Could not send verification email:</strong> Unable to reach the mail server. Please ensure the backend server is running and click <strong>Resend Code</strong>.`;
-      }
-    });
+      }).catch(err => {
+        console.warn('[SMTP Email Service] Dispatch notice:', err);
+        if (attempt < maxAttempts) {
+          setTimeout(() => dispatchWithRetry(attempt + 1), 10000);
+        } else if (hintEl) {
+          hintEl.style.display = 'block';
+          hintEl.innerHTML = `⚠️ <strong>Could not send verification email:</strong> Unable to reach the mail server. Please ensure the backend server is running and click <strong>Resend Code</strong>.`;
+        }
+      });
+    };
+
+    dispatchWithRetry(1);
   }
 
   // Also log into customer's in-app notification center for easy audit and fallback

@@ -1,0 +1,190 @@
+name: michaels-private-resort-bms
+
+services:
+  # ============================================================================
+  # 1. FRONTEND WEB PORTAL (Main Portal + Modular React Edition) — Port 3000
+  # ============================================================================
+  mpr-frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: mpr-frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api-gateway
+    networks:
+      - mpr-network
+    restart: unless-stopped
+
+  # ============================================================================
+  # 2. EUREKA DISCOVERY SERVICE — Internal Docker Network Only (Hidden)
+  # ============================================================================
+  discovery-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: discovery-service
+    container_name: mpr-discovery-service
+    expose:
+      - "8761"
+    networks:
+      - mpr-network
+    restart: unless-stopped
+
+  # ============================================================================
+  # 3. SPRING CLOUD API GATEWAY (WAF & Router) — Internal Docker Network Only
+  # ============================================================================
+  api-gateway:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: api-gateway
+    container_name: mpr-api-gateway
+    expose:
+      - "8080"
+    environment:
+      - EUREKA_ENABLED=false
+      - AUTH_SERVICE_URI=http://auth-service:8081
+      - RESERVATION_SERVICE_URI=http://reservation-service:8082
+      - PAYMENT_SERVICE_URI=http://payment-service:8083
+      - NOTIFICATION_SERVICE_URI=http://notification-service:8084
+      - CUSTOMER_SERVICE_URI=http://customer-service:8085
+      - OPERATIONS_SERVICE_URI=http://operations-service:8086
+    depends_on:
+      - auth-service
+      - reservation-service
+      - payment-service
+      - notification-service
+      - customer-service
+      - operations-service
+    networks:
+      - mpr-network
+    restart: unless-stopped
+
+  # ============================================================================
+  # 4. AUTH SERVICE (TiDB Cloud: mpr_auth_db) — Internal Docker Network Only
+  # ============================================================================
+  auth-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: auth-service
+    container_name: mpr-auth-service
+    env_file:
+      - ./backend/tidb.env
+    environment:
+      - EUREKA_ENABLED=false
+    expose:
+      - "8081"
+    networks:
+      - mpr-network
+    restart: unless-stopped
+
+  # ============================================================================
+  # 5. RESERVATION SERVICE (TiDB Cloud: mpr_reservation_db) — Internal Network
+  # ============================================================================
+  reservation-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: reservation-service
+    container_name: mpr-reservation-service
+    env_file:
+      - ./backend/tidb.env
+    environment:
+      - EUREKA_ENABLED=false
+    expose:
+      - "8082"
+    networks:
+      - mpr-network
+    restart: unless-stopped
+
+  # ============================================================================
+  # 6. PAYMENT & RECEIPT SERVICE (TiDB Cloud: mpr_payment_db) — Internal Network
+  # ============================================================================
+  payment-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: payment-service
+    container_name: mpr-payment-service
+    env_file:
+      - ./backend/tidb.env
+    environment:
+      - EUREKA_ENABLED=false
+    expose:
+      - "8083"
+    networks:
+      - mpr-network
+    restart: unless-stopped
+
+  # ============================================================================
+  # 7. NOTIFICATION & SMS SERVICE (TiDB Cloud: mpr_notification_db) — Internal
+  # ============================================================================
+  notification-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: notification-service
+    container_name: mpr-notification-service
+    env_file:
+      - ./backend/tidb.env
+    environment:
+      - EUREKA_ENABLED=false
+    expose:
+      - "8084"
+    networks:
+      - mpr-network
+    restart: unless-stopped
+
+  # ============================================================================
+  # 8. CUSTOMER DIRECTORY SERVICE (TiDB Cloud: mpr_customer_db) — Internal
+  # ============================================================================
+  customer-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: customer-service
+    container_name: mpr-customer-service
+    env_file:
+      - ./backend/tidb.env
+    environment:
+      - EUREKA_ENABLED=false
+    expose:
+      - "8085"
+    networks:
+      - mpr-network
+    restart: unless-stopped
+
+  # ============================================================================
+  # 9. OPERATIONS & SETTINGS SERVICE (TiDB Cloud: mpr_operations_db) — Internal
+  # ============================================================================
+  operations-service:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: operations-service
+    container_name: mpr-operations-service
+    env_file:
+      - ./backend/tidb.env
+    environment:
+      - EUREKA_ENABLED=false
+    expose:
+      - "8086"
+    networks:
+      - mpr-network
+    restart: unless-stopped
+
+networks:
+  mpr-network:
+    driver: bridge
+

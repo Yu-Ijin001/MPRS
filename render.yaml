@@ -1,0 +1,170 @@
+# Render Blueprint for Michael's Private Resort Booking & Management System (MPRBMS)
+# Deploy via Render Dashboard -> New + -> Blueprint
+
+envVarGroups:
+  - name: mpr-shared-env
+    envVars:
+      - key: EUREKA_ENABLED
+        value: "false"
+      - key: TIDB_HOST
+        sync: false
+      - key: TIDB_PORT
+        value: "4000"
+      - key: TIDB_USER
+        sync: false
+      - key: TIDB_PASSWORD
+        sync: false
+      - key: TIDB_USE_SSL
+        value: "true"
+      - key: TIDB_SSL_MODE
+        value: "VERIFY_IDENTITY"
+      - key: MAIL_ENABLED
+        value: "true"
+      - key: MAIL_HOST
+        value: "in-v3.mailjet.com"
+      - key: MAIL_PORT
+        value: "587"
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: TEXTBEE_API_KEY
+        sync: false
+      - key: TEXTBEE_DEVICE_ID
+        sync: false
+      - key: TEXTBEE_WEBHOOK_SECRET
+        sync: false
+      - key: TEXTBEE_AUTO_REPLY_ENABLED
+        value: "true"
+      - key: META_APP_ID
+        sync: false
+      - key: META_APP_SECRET
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+
+services:
+  - type: web
+    name: mpr-frontend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.frontend
+    dockerContext: .
+    envVars:
+      - key: API_GATEWAY_URL
+        fromService:
+          type: web
+          name: mpr-api-gateway
+          property: url
+
+  - type: web
+    name: mpr-api-gateway
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    envVars:
+      - key: SERVICE_NAME
+        value: api-gateway
+      - key: EUREKA_ENABLED
+        value: "false"
+      - key: AUTH_SERVICE_URI
+        fromService:
+          type: web
+          name: mpr-auth-service
+          property: url
+      - key: RESERVATION_SERVICE_URI
+        fromService:
+          type: web
+          name: mpr-reservation-service
+          property: url
+      - key: PAYMENT_SERVICE_URI
+        fromService:
+          type: web
+          name: mpr-payment-service
+          property: url
+      - key: NOTIFICATION_SERVICE_URI
+        fromService:
+          type: web
+          name: mpr-notification-service
+          property: url
+      - key: CUSTOMER_SERVICE_URI
+        fromService:
+          type: web
+          name: mpr-customer-service
+          property: url
+      - key: OPERATIONS_SERVICE_URI
+        fromService:
+          type: web
+          name: mpr-operations-service
+          property: url
+
+  - type: web
+    name: mpr-auth-service
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    envVars:
+      - fromGroup: mpr-shared-env
+      - key: SERVICE_NAME
+        value: auth-service
+
+  - type: web
+    name: mpr-reservation-service
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    envVars:
+      - fromGroup: mpr-shared-env
+      - key: SERVICE_NAME
+        value: reservation-service
+
+  - type: web
+    name: mpr-payment-service
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    envVars:
+      - fromGroup: mpr-shared-env
+      - key: SERVICE_NAME
+        value: payment-service
+
+  - type: web
+    name: mpr-notification-service
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    envVars:
+      - fromGroup: mpr-shared-env
+      - key: SERVICE_NAME
+        value: notification-service
+
+  - type: web
+    name: mpr-customer-service
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    envVars:
+      - fromGroup: mpr-shared-env
+      - key: SERVICE_NAME
+        value: customer-service
+
+  - type: web
+    name: mpr-operations-service
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    envVars:
+      - fromGroup: mpr-shared-env
+      - key: SERVICE_NAME
+        value: operations-service

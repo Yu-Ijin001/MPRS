@@ -1,0 +1,54 @@
+# ==============================================================================
+# Michael's Private Resort — Frontend Web Server Container (Nginx Alpine)
+# Works for both local Docker Compose and Render (uses ${PORT} & ${API_GATEWAY_URL})
+# ==============================================================================
+FROM nginx:1.27-alpine
+
+ENV PORT=3000
+ENV API_GATEWAY_URL=http://api-gateway:8080
+
+# Copy application static assets into Nginx web root
+COPY index.html /usr/share/nginx/html/index.html
+COPY css /usr/share/nginx/html/css
+COPY js /usr/share/nginx/html/js
+COPY assets /usr/share/nginx/html/assets
+COPY frontend /usr/share/nginx/html/frontend
+
+# Use Nginx built-in envsubst template (/etc/nginx/templates/*.template)
+RUN mkdir -p /etc/nginx/templates && printf 'server {\n\
+    listen ${PORT};\n\
+    server_name _;\n\
+    server_tokens off;\n\
+    charset utf-8;\n\
+    root /usr/share/nginx/html;\n\
+    index index.html;\n\
+\n\
+    add_header X-Frame-Options "SAMEORIGIN" always;\n\
+    add_header X-Content-Type-Options "nosniff" always;\n\
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;\n\
+\n\
+    location /api/v1/ {\n\
+        proxy_pass ${API_GATEWAY_URL}/api/v1/;\n\
+        proxy_http_version 1.1;\n\
+        proxy_ssl_server_name on;\n\
+        proxy_set_header Host $proxy_host;\n\
+        proxy_hide_header X-Powered-By;\n\
+        proxy_hide_header Server;\n\
+        proxy_hide_header X-Real-IP;\n\
+        proxy_hide_header X-Forwarded-For;\n\
+        proxy_hide_header Via;\n\
+    }\n\
+\n\
+    location / {\n\
+        try_files $uri $uri/ /index.html;\n\
+    }\n\
+\n\
+    location /frontend/ {\n\
+        try_files $uri $uri/ /frontend/index.html;\n\
+    }\n\
+}\n' > /etc/nginx/templates/default.conf.template
+
+EXPOSE 3000
+
+CMD ["nginx", "-g", "daemon off;"]
+

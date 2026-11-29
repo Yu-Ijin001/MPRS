@@ -1,0 +1,18 @@
+# Git & IDE metadata
+.git
+.gitignore
+.vscode
+.idea
+
+# Node / Frontend build caches
+node_modules
+frontend/node_modules
+frontend/.next
+frontend/dist
+
+# Backend logs & temporary files
+backend/logs
+*.log
+tmp
+temp
+

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Michael's Private Resort — Booking System (React Edition)</title>
+  <meta name="description"
+    content="Modular React Edition of Michael's Private Resort Booking Management System. Exclusive 22-hour private resort stay in Rodriguez, Rizal.">
+
+  <!-- Reuses the existing Design System CSS -->
+  <link rel="stylesheet" href="../css/style.css">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+</head>
+
+<body>
+  <!-- React Root Mount Point -->
+  <div id="root"></div>
+
+  <!-- 1. Existing Data Store, TiDB API Client, OCR Scanner, and Social Auth Services -->
+  <script charset="UTF-8" src="../js/api.js"></script>
+  <script charset="UTF-8" src="../js/data.js"></script>
+  <script charset="UTF-8" src="../js/ocr-scanner.js"></script>
+  <script charset="UTF-8" src="../js/social-auth.js"></script>
+
+  <!-- 2. React 18 & Babel Standalone (Zero-Install Live Server Support) -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <!-- 3. Universal Module Bridge (allows ES `import`/`export` to run in both Live Server & Vite) -->
+  <script>
+    window.__MPR_MODULES__ = Object.assign(Object.create(null), {
+      default: window.React,
+      __esModule: true
+    });
+    window.exports = window.__MPR_MODULES__;
+    window.module = { exports: window.__MPR_MODULES__ };
+    window.require = function (modPath) {
+      if (modPath === 'react') {
+        return Object.assign({ default: window.React, __esModule: true }, window.React);
+      }
+      if (modPath === 'react-dom' || modPath === 'react-dom/client') {
+        return Object.assign({ default: window.ReactDOM, __esModule: true }, window.ReactDOM);
+      }
+      return window.__MPR_MODULES__;
+    };
+  </script>
+
+  <!-- 4. Utilities & React Contexts (State Management) -->
+  <script type="text/babel" src="src/services/utils.js"></script>
+  <script type="text/babel" src="src/context/AuthContext.jsx"></script>
+  <script type="text/babel" src="src/context/ResortDataContext.jsx"></script>
+
+  <!-- 5. Shared Common React Components -->
+  <script type="text/babel" src="src/components/common/QRCodeSVG.jsx"></script>
+  <script type="text/babel" src="src/components/common/ToastContainer.jsx"></script>
+  <script type="text/babel" src="src/components/common/DigitalReceiptModal.jsx"></script>
+  <script type="text/babel" src="src/components/common/AuthModal.jsx"></script>
+  <script type="text/babel" src="src/components/common/InfoModals.jsx"></script>
+  <script type="text/babel" src="src/components/common/ChatbotWidget.jsx"></script>
+
+  <!-- 6. Customer Portal React Components -->
+  <script type="text/babel" src="src/components/customer/CustomerNavbar.jsx"></script>
+  <script type="text/babel" src="src/components/customer/CustomerFooter.jsx"></script>
+  <script type="text/babel" src="src/components/customer/views/HomeView.jsx"></script>
+  <script type="text/babel" src="src/components/customer/booking-wizard/BookingWizard.jsx"></script>
+  <script type="text/babel" src="src/components/customer/views/MyReservationsView.jsx"></script>
+  <script type="text/babel" src="src/components/customer/views/CustomerPaymentsView.jsx"></script>
+  <script type="text/babel" src="src/components/customer/views/CustomerProfileView.jsx"></script>
+
+  <!-- 7. Admin & Staff Portal React Components -->
+  <script type="text/babel" src="src/components/admin/AdminSidebar.jsx"></script>
+  <script type="text/babel" src="src/components/admin/modals/ReservationDetailModal.jsx"></script>
+  <script type="text/babel" src="src/components/admin/modals/WalkInBookingModal.jsx"></script>
+  <script type="text/babel" src="src/components/admin/views/DashboardView.jsx"></script>
+  <script type="text/babel" src="src/components/admin/views/ReservationsView.jsx"></script>
+  <script type="text/babel" src="src/components/admin/views/CalendarView.jsx"></script>
+  <script type="text/babel" src="src/components/admin/views/CustomersView.jsx"></script>
+  <script type="text/babel" src="src/components/admin/views/PaymentsAndReceiptsView.jsx"></script>
+  <script type="text/babel" src="src/components/admin/views/NotificationsAndReportsView.jsx"></script>
+  <script type="text/babel" src="src/components/admin/views/FacilitiesAndSettingsView.jsx"></script>
+
+  <!-- 8. Root Application & Entry Mount -->
+  <script type="text/babel" src="src/App.jsx"></script>
+  <script type="text/babel" src="src/main.jsx"></script>
+</body>
+
+</html>

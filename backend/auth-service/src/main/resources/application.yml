@@ -1,0 +1,62 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: auth-service
+  datasource:
+    url: jdbc:mysql://${TIDB_HOST:localhost}:${TIDB_PORT:3306}/mpr_auth_db?sslMode=${TIDB_SSL_MODE:PREFERRED}&useSSL=${TIDB_USE_SSL:false}&allowPublicKeyRetrieval=true&serverTimezone=Asia/Manila&autoReconnect=true
+    username: ${TIDB_USER:root}
+    password: ${TIDB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      idle-timeout: 60000
+      max-lifetime: 120000
+      keepalive-time: 30000
+      connection-timeout: 10000
+      connection-test-query: SELECT 1
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+  mail:
+    host: ${MAIL_HOST:smtp-relay.brevo.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
+          ssl:
+            trust: "*"
+            protocols: "TLSv1.2 TLSv1.3"
+
+app:
+  jwt:
+    secret: michaels_resort_super_secret_jwt_key_2026_antipolo_rizal_day_use_security_token
+    expiration-ms: 86400000 # 24 hours
+  mail:
+    from: ${MAIL_FROM:michaels.privateresort@gmail.com}
+    from-name: "Michael's Private Resort"
+    enabled: ${MAIL_ENABLED:true}
+
+
+eureka:
+  client:
+    enabled: ${EUREKA_ENABLED:false}
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    fetch-registry: ${EUREKA_ENABLED:false}
+    register-with-eureka: ${EUREKA_ENABLED:false}

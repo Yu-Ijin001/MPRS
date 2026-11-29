@@ -33,12 +33,17 @@ RUN mkdir -p /app/jars && \
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
+RUN apk add --no-cache nginx
+
 ARG SERVICE_NAME=""
 ENV SERVICE_NAME=${SERVICE_NAME}
+ENV SERVICE_NAMES=""
 ENV JAVA_OPTS="-Xms64m -Xmx256m"
 
 COPY --from=builder /app/jars /app/jars
+COPY start-bundle.sh /app/start-bundle.sh
+RUN sed -i 's/\r$//' /app/start-bundle.sh && chmod +x /app/start-bundle.sh
 
 EXPOSE 8080 8081 8082 8083 8084 8085 8086 8761
 
-ENTRYPOINT ["sh", "-c", "JAR_PATH=/app/jars/app.jar; if [ ! -f \"$JAR_PATH\" ] && [ -n \"$SERVICE_NAME\" ]; then JAR_PATH=\"/app/jars/${SERVICE_NAME}.jar\"; fi; if [ -n \"$PORT\" ]; then exec java $JAVA_OPTS -Dserver.port=$PORT -jar \"$JAR_PATH\"; else exec java $JAVA_OPTS -jar \"$JAR_PATH\"; fi"]
+ENTRYPOINT ["/app/start-bundle.sh"]

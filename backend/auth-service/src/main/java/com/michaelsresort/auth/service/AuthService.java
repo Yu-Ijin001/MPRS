@@ -171,8 +171,24 @@ public class AuthService {
             if (!"customer".equalsIgnoreCase(user.getRole())) {
                 return AuthResponse.failure("Administrator accounts must use the standard login form.");
             }
+            boolean changed = false;
             if (!rawEmail.isEmpty() && (user.getEmail() == null || user.getEmail().endsWith(".user"))) {
                 user.setEmail(rawEmail);
+                changed = true;
+            }
+            if (request.getName() != null && !request.getName().isBlank() && !"Facebook User".equalsIgnoreCase(request.getName().trim())) {
+                user.setName(request.getName().trim());
+                changed = true;
+            }
+            if (user.getSocialProvider() == null || !provider.equalsIgnoreCase(user.getSocialProvider())) {
+                user.setSocialProvider(provider);
+                changed = true;
+            }
+            if (user.getSocialUid() == null || !uid.equals(user.getSocialUid())) {
+                user.setSocialUid(uid);
+                changed = true;
+            }
+            if (changed) {
                 user = userRepository.save(user);
             }
         } else {

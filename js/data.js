@@ -463,6 +463,15 @@ const MPRStore = {
       if (user.email && (user.email.endsWith('.user') || user.email.includes('@facebook'))) {
         user.email = '';
       }
+      if (profile.name && profile.name.trim() && profile.name.trim() !== 'Facebook User') {
+        user.name = profile.name.trim();
+      }
+      if (email) {
+        user.email = email;
+      }
+      user.socialProvider = profile.provider;
+      user.socialUid = profile.uid;
+      this.save(data);
       this.setCurrentUser(user);
       return { success: true, user };
     }

@@ -279,7 +279,7 @@ async function startSocialLogin(providerName = 'google') {
     return;
   }
 
-  fetch(`https://graph.facebook.com/v20.0/me?fields=id,name&access_token=${encodeURIComponent(accessToken)}`)
+  fetch(`https://graph.facebook.com/v20.0/me?fields=id,name,email&access_token=${encodeURIComponent(accessToken)}`)
     .then(res => res.json())
     .then(async (profile) => {
       if (!profile || (!profile.id && !profile.name)) return;

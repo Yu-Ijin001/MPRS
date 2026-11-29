@@ -2418,8 +2418,13 @@ function submitWizardDetails() {
     MPRStore.updateUserProfile(currentUser.id, { email });
   }
 
-  // Check if this email was already verified in the current booking session
-  if (AppState.bookingWizard.emailVerified && AppState.bookingWizard.verifiedEmail === email) {
+  // Check if this email was already verified in the current booking session for THIS customer account
+  const currentUid = (MPRStore.get()?.currentUser?.id) || 'guest';
+  if (
+    AppState.bookingWizard.emailVerified &&
+    AppState.bookingWizard.verifiedEmail === String(email || '').trim().toLowerCase() &&
+    AppState.bookingWizard.verifiedUserId === currentUid
+  ) {
     goToWizardStep(3);
     return;
   }
@@ -2744,7 +2749,8 @@ function submitOtpVerification() {
 
 function finalizeOtpSuccess(email) {
   AppState.bookingWizard.emailVerified = true;
-  AppState.bookingWizard.verifiedEmail = email;
+  AppState.bookingWizard.verifiedEmail = String(email || '').trim().toLowerCase();
+  AppState.bookingWizard.verifiedUserId = (MPRStore.get()?.currentUser?.id) || 'guest';
   AppState.bookingWizard.phoneVerified = true;
 
   closeOtpModal(false);

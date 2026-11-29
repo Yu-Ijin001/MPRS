@@ -5,6 +5,7 @@ import com.michaelsresort.notification.model.AdminAlert;
 import com.michaelsresort.notification.model.SmsLog;
 import com.michaelsresort.notification.repository.AdminAlertRepository;
 import com.michaelsresort.notification.repository.SmsLogRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,8 +15,16 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Base64;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Service
@@ -35,6 +44,18 @@ public class EmailService {
 
     @Value("${app.mail.enabled:true}")
     private boolean mailEnabled;
+
+    @Value("${spring.mail.host:}")
+    private String mailHost;
+
+    @Value("${spring.mail.username:}")
+    private String mailUsername;
+
+    @Value("${spring.mail.password:}")
+    private String mailPassword;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
     @Autowired
     public EmailService(@Autowired(required = false) JavaMailSender mailSender,
@@ -109,8 +130,22 @@ public class EmailService {
     }
 
     private boolean sendHtmlEmail(String toEmail, String subject, String htmlContent) {
-        if (!mailEnabled || mailSender == null) {
+        if (!mailEnabled) {
             log.info("[EMAIL SERVICE - SIMULATED] Would send email to: {} | Subject: {}", toEmail, subject);
+            return false;
+        }
+
+        // Use Mailjet HTTPS API v3.1 (port 443) when configured for Mailjet — bypasses Render Free SMTP port 587 block
+        if (mailHost != null && mailHost.toLowerCase().contains("mailjet")
+                && mailUsername != null && !mailUsername.isBlank()
+                && mailPassword != null && !mailPassword.isBlank()) {
+            if (sendViaMailjetHttps(toEmail, subject, htmlContent)) {
+                return true;
+            }
+        }
+
+        if (mailSender == null) {
+            log.info("[EMAIL SERVICE - SIMULATED] MailSender unavailable. Would send email to: {}", toEmail);
             return false;
         }
 
@@ -127,6 +162,39 @@ public class EmailService {
             return true;
         } catch (Exception e) {
             log.warn("[EMAIL SERVICE] Could not dispatch email via SMTP (dev/simulation fallback active): {}", e.getMessage());
+            return false;
+        }
+    }
+
+    private boolean sendViaMailjetHttps(String toEmail, String subject, String htmlContent) {
+        try {
+            String auth = Base64.getEncoder().encodeToString((mailUsername.trim() + ":" + mailPassword.trim()).getBytes(StandardCharsets.UTF_8));
+            Map<String, Object> payload = Map.of(
+                    "Messages", List.of(Map.of(
+                            "From", Map.of("Email", mailFrom, "Name", mailFromName),
+                            "To", List.of(Map.of("Email", toEmail)),
+                            "Subject", subject,
+                            "HTMLPart", htmlContent
+                    ))
+            );
+            String json = objectMapper.writeValueAsString(payload);
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create("https://api.mailjet.com/v3.1/send"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Authorization", "Basic " + auth)
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() >= 200 && response.statusCode() < 300) {
+                log.info("[EMAIL SERVICE] Real email dispatched via Mailjet HTTPS API to {}", toEmail);
+                return true;
+            }
+            log.warn("[EMAIL SERVICE] Mailjet HTTPS API returned status {}: {}", response.statusCode(), response.body());
+            return false;
+        } catch (Exception e) {
+            log.warn("[EMAIL SERVICE] Mailjet HTTPS API error for {}: {}", toEmail, e.getMessage());
             return false;
         }
     }

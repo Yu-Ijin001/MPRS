@@ -5,6 +5,7 @@ import com.michaelsresort.auth.model.EmailVerification;
 import com.michaelsresort.auth.model.User;
 import com.michaelsresort.auth.repository.EmailVerificationRepository;
 import com.michaelsresort.auth.repository.UserRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.michaelsresort.auth.security.JwtTokenProvider;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
@@ -17,10 +18,17 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Base64;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -52,11 +60,17 @@ public class EmailVerificationService {
     @Value("${app.mail.enabled:true}")
     private boolean mailEnabled;
 
+    @Value("${spring.mail.host:}")
+    private String mailHost;
+
     @Value("${spring.mail.username:}")
     private String mailUsername;
 
     @Value("${spring.mail.password:}")
     private String mailPassword;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
     @Autowired
     public EmailVerificationService(EmailVerificationRepository verificationRepository,
@@ -334,6 +348,14 @@ public class EmailVerificationService {
     }
 
     private boolean dispatchMimeOtpEmail(String toEmail, String subject, String plainText, String htmlBody, String logTag) {
+        if (mailHost != null && mailHost.toLowerCase().contains("mailjet")
+                && mailUsername != null && !mailUsername.isBlank()
+                && mailPassword != null && !mailPassword.isBlank()) {
+            if (sendViaMailjetHttps(toEmail, subject, plainText, htmlBody, logTag)) {
+                return true;
+            }
+        }
+
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
@@ -347,6 +369,40 @@ public class EmailVerificationService {
             return true;
         } catch (Exception e) {
             log.warn("[{}] SMTP delivery notice for {}: {}", logTag, toEmail, e.getMessage());
+            return false;
+        }
+    }
+
+    private boolean sendViaMailjetHttps(String toEmail, String subject, String plainText, String htmlBody, String logTag) {
+        try {
+            String auth = Base64.getEncoder().encodeToString((mailUsername.trim() + ":" + mailPassword.trim()).getBytes(StandardCharsets.UTF_8));
+            Map<String, Object> payload = Map.of(
+                    "Messages", List.of(Map.of(
+                            "From", Map.of("Email", mailFrom, "Name", mailFromName),
+                            "To", List.of(Map.of("Email", toEmail)),
+                            "Subject", subject,
+                            "TextPart", plainText != null ? plainText : "",
+                            "HTMLPart", htmlBody != null ? htmlBody : ""
+                    ))
+            );
+            String json = objectMapper.writeValueAsString(payload);
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create("https://api.mailjet.com/v3.1/send"))
+                    .timeout(Duration.ofSeconds(15))
+                    .header("Authorization", "Basic " + auth)
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
+                    .build();
+
+            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() >= 200 && response.statusCode() < 300) {
+                log.info("[{}] Verification code email dispatched via Mailjet HTTPS API to {}", logTag, toEmail);
+                return true;
+            }
+            log.warn("[{}] Mailjet HTTPS API returned status {}: {}", logTag, response.statusCode(), response.body());
+            return false;
+        } catch (Exception e) {
+            log.warn("[{}] Mailjet HTTPS API error for {}: {}", logTag, toEmail, e.getMessage());
             return false;
         }
     }

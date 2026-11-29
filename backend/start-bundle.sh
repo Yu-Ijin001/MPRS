@@ -41,7 +41,10 @@ if [ "$HAS_GATEWAY" = "true" ]; then
     svc=$(echo "$svc" | tr -d ' ')
     if [ "$svc" != "api-gateway" ] && [ -n "$svc" ]; then
       echo "[bundle] Starting $svc in background..."
-      java $JAVA_OPTS -jar "/app/jars/${svc}.jar" &
+      (
+        IFS="$OLD_IFS"
+        exec java $JAVA_OPTS -jar "/app/jars/${svc}.jar"
+      ) &
       PIDS="$PIDS $!"
     fi
   done
@@ -57,7 +60,10 @@ else
     svc=$(echo "$svc" | tr -d ' ')
     if [ -n "$svc" ]; then
       echo "[bundle] Starting $svc in background..."
-      java $JAVA_OPTS -jar "/app/jars/${svc}.jar" &
+      (
+        IFS="$OLD_IFS"
+        exec java $JAVA_OPTS -jar "/app/jars/${svc}.jar"
+      ) &
       PIDS="$PIDS $!"
     fi
   done

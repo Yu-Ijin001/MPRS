@@ -23,7 +23,7 @@ function initFacebookSDK() {
       window.FB.init({
         appId: META_APP_ID,
         cookie: true,
-        xfbml: true,
+        xfbml: false,
         version: 'v20.0'
       });
       window.__fbInitialized = true;
@@ -160,7 +160,7 @@ async function startSocialLogin(providerName = 'google') {
 
     } else if (providerName === 'facebook') {
       // -----------------------------------------------------------------------
-      // REAL META FACEBOOK SIGN-IN ENGINE (Official Meta for Developers SDK)
+      // REAL META FACEBOOK SIGN-IN ENGINE (Instant OAuth 2.0 Popup)
       // -----------------------------------------------------------------------
 
       if (window.location.protocol === 'file:') {
@@ -174,72 +174,35 @@ async function startSocialLogin(providerName = 'google') {
         return;
       }
 
-      initFacebookSDK();
+      // Open the Meta OAuth dialog immediately (no JSSDK re-init delay or JSSDK toggle requirement)
+      const redirectUri = window.location.origin + window.location.pathname;
+      const fbAuthUrl = `https://www.facebook.com/v20.0/dialog/oauth?client_id=${META_APP_ID}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token&scope=public_profile`;
+      const popup = openOAuthPopup(fbAuthUrl, 'FacebookLogin', 600, 650);
+      if (!popup) {
+        throw new Error('Facebook Login popup was blocked by your browser. Please allow popups for this site.');
+      }
 
-      if (window.FB && typeof window.FB.login === 'function') {
-        await new Promise((resolve) => {
-          try {
-            window.FB.login(function (response) {
-              if (response && response.authResponse) {
-                // User approved Meta login: fetch real Facebook profile
-                window.FB.api('/me', { fields: 'id,name' }, async function (profile) {
-                  if (profile && (profile.id || profile.name)) {
-                    const fbProfile = {
-                      uid: profile.id || response.authResponse.userID || ('FB-' + Date.now()),
-                      provider: 'facebook',
-                      name: profile.name || 'Facebook User',
-                      email: profile.email || '',
-                      phone: ''
-                    };
-                    if (typeof completeSocialLogin === 'function') {
-                      await completeSocialLogin(fbProfile);
-                    }
-                    resolve(fbProfile);
-                  } else {
-                    resolve(null);
-                  }
-                });
-              } else {
-                console.log('[Meta SDK] Facebook login window closed or cancelled.');
-                resolve(null);
-              }
-            }, { scope: 'public_profile', return_scopes: true });
-          } catch (loginErr) {
-            console.error('[Meta SDK] FB.login error:', loginErr);
+      await new Promise((resolve) => {
+        const onMessage = async (event) => {
+          if (event.origin !== window.location.origin) return;
+          if (!event.data || event.data.type !== 'mpr-fb-oauth') return;
+          window.removeEventListener('message', onMessage);
+          clearInterval(closedCheck);
+          if (event.data.profile && typeof completeSocialLogin === 'function') {
+            await completeSocialLogin(event.data.profile);
+          }
+          resolve(event.data.profile || null);
+        };
+        window.addEventListener('message', onMessage);
+
+        const closedCheck = setInterval(() => {
+          if (popup.closed) {
+            clearInterval(closedCheck);
+            window.removeEventListener('message', onMessage);
             resolve(null);
           }
-        });
-      } else {
-        // Fallback: Launch the real Meta Facebook OAuth dialog popup & listen for #access_token callback
-        const redirectUri = window.location.origin + window.location.pathname;
-        const fbAuthUrl = `https://www.facebook.com/v20.0/dialog/oauth?client_id=${META_APP_ID}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token&scope=public_profile`;
-        const popup = openOAuthPopup(fbAuthUrl, 'FacebookLogin', 600, 650);
-        if (!popup) {
-          throw new Error('Facebook Login popup was blocked by your browser. Please allow popups for this site.');
-        }
-
-        await new Promise((resolve) => {
-          const onMessage = async (event) => {
-            if (event.origin !== window.location.origin) return;
-            if (!event.data || event.data.type !== 'mpr-fb-oauth') return;
-            window.removeEventListener('message', onMessage);
-            clearInterval(closedCheck);
-            if (event.data.profile && typeof completeSocialLogin === 'function') {
-              await completeSocialLogin(event.data.profile);
-            }
-            resolve(event.data.profile || null);
-          };
-          window.addEventListener('message', onMessage);
-
-          const closedCheck = setInterval(() => {
-            if (popup.closed) {
-              clearInterval(closedCheck);
-              window.removeEventListener('message', onMessage);
-              resolve(null);
-            }
-          }, 500);
-        });
-      }
+        }, 500);
+      });
 
     } else {
       throw new Error(`Unsupported social provider: ${providerName}`);

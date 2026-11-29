@@ -46,6 +46,7 @@ if [ "$HAS_GATEWAY" = "true" ]; then
         exec java $JAVA_OPTS -jar "/app/jars/${svc}.jar"
       ) &
       PIDS="$PIDS $!"
+      sleep 8
     fi
   done
   IFS="$OLD_IFS"

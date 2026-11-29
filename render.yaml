@@ -56,10 +56,7 @@ services:
     dockerContext: .
     envVars:
       - key: API_GATEWAY_URL
-        fromService:
-          type: web
-          name: mpr-api-gateway
-          property: url
+        value: https://mpr-api-gateway.onrender.com
 
   - type: web
     name: mpr-api-gateway
@@ -73,35 +70,17 @@ services:
       - key: EUREKA_ENABLED
         value: "false"
       - key: AUTH_SERVICE_URI
-        fromService:
-          type: web
-          name: mpr-auth-service
-          property: url
+        value: https://mpr-auth-service.onrender.com
       - key: RESERVATION_SERVICE_URI
-        fromService:
-          type: web
-          name: mpr-reservation-service
-          property: url
+        value: https://mpr-reservation-service.onrender.com
       - key: PAYMENT_SERVICE_URI
-        fromService:
-          type: web
-          name: mpr-payment-service
-          property: url
+        value: https://mpr-payment-service.onrender.com
       - key: NOTIFICATION_SERVICE_URI
-        fromService:
-          type: web
-          name: mpr-notification-service
-          property: url
+        value: https://mpr-notification-service.onrender.com
       - key: CUSTOMER_SERVICE_URI
-        fromService:
-          type: web
-          name: mpr-customer-service
-          property: url
+        value: https://mpr-customer-service.onrender.com
       - key: OPERATIONS_SERVICE_URI
-        fromService:
-          type: web
-          name: mpr-operations-service
-          property: url
+        value: https://mpr-operations-service.onrender.com
 
   - type: web
     name: mpr-auth-service

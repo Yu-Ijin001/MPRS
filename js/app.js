@@ -1680,7 +1680,7 @@ function renderCustomerHome(container) {
             </div>
           </div>
 
-          <div class="inc-wf-card" onclick="openFacilityAnglesModal('kitchen')" style="cursor:pointer;" title="Click to view all 4 angles of Kitchen">
+          <div class="inc-wf-card" onclick="openFacilityAnglesModal('kitchen')" style="cursor:pointer;" title="Click to view all 3 angles of Kitchen">
             <div class="inc-wf-header">
               <div class="inc-wf-title">Kitchen w/ stove</div>
               <span class="inc-wf-badge">LPG Included</span>
@@ -1690,7 +1690,7 @@ function renderCustomerHome(container) {
             </div>
             <div class="inc-wf-body">
               <p>L-shaped marble-tile counter, gas stove &amp; oven (LPG included), overhead cabinets, and food prep sink.</p>
-              <div style="margin-top:8px; font-size:0.75rem; font-weight:700; color:#15803d;">📷 Click to view 4 angles →</div>
+              <div style="margin-top:8px; font-size:0.75rem; font-weight:700; color:#15803d;">📷 Click to view 3 angles →</div>
             </div>
           </div>
 
@@ -1708,17 +1708,17 @@ function renderCustomerHome(container) {
             </div>
           </div>
 
-          <div class="inc-wf-card" onclick="openFacilityAnglesModal('restroom')" style="cursor:pointer;" title="Click to view all 4 angles of Restroom & Shower">
+          <div class="inc-wf-card" onclick="openFacilityAnglesModal('restroom')" style="cursor:pointer;" title="Click to view all 3 angles of Restroom & Shower">
             <div class="inc-wf-header">
               <div class="inc-wf-title">Restroom & Shower</div>
               <span class="inc-wf-badge">Sanitized Daily</span>
             </div>
             <div class="inc-wf-img-wrap">
-              <img data-facility-key="restroom" src="assets/images/restroom_angle_entrance.jpg" alt="Sanitized restroom and shower cubicles" style="transition: opacity 0.35s ease;" />
+              <img data-facility-key="restroom" src="assets/images/restroom_angle_vanity.jpg" alt="Sanitized restroom and shower cubicles" style="transition: opacity 0.35s ease;" />
             </div>
             <div class="inc-wf-body">
               <p>Spotless, sanitized private restroom with modern vanity sink, rainfall shower cubicle, and toilet with bidet.</p>
-              <div style="margin-top:8px; font-size:0.75rem; font-weight:700; color:#15803d;">📷 Click to view 4 angles →</div>
+              <div style="margin-top:8px; font-size:0.75rem; font-weight:700; color:#15803d;">📷 Click to view 3 angles →</div>
             </div>
           </div>
         </div>
@@ -7695,11 +7695,6 @@ const FACILITY_ANGLES_DATA = {
         src: 'assets/images/kitchen_angle_stove.jpg',
         label: 'Angle 3 — Gas Stove & Cabinets Angle',
         desc: 'Right-side angle highlighting the gas stove/oven cooking area, sink, and upper cabinets.'
-      },
-      {
-        src: 'assets/images/kitchen_angle_sink.jpg',
-        label: 'Angle 4 — Prep Sink & Counter Close-Up',
-        desc: 'Close-up of the stainless steel sink, flexible gooseneck faucet, and marble-tile prep surface.'
       }
     ]
   },
@@ -7731,23 +7726,18 @@ const FACILITY_ANGLES_DATA = {
     subtitle: 'Spotless, sanitized private restroom with modern vanity sink, rainfall shower cubicle, and toilet with bidet.',
     angles: [
       {
-        src: 'assets/images/restroom_angle_entrance.jpg',
-        label: 'Angle 1 — Restroom Entrance View',
-        desc: 'Clean doorway view showing the modern tiled restroom, floating vanity sink, mirror cabinet, and toilet with bidet.'
-      },
-      {
         src: 'assets/images/restroom_angle_vanity.jpg',
-        label: 'Angle 2 — Vanity & Toilet Interior',
+        label: 'Angle 1 — Vanity & Toilet Interior',
         desc: 'Interior front view highlighting the sink vanity storage, mirror shelves, bidet, and frosted glass shower door.'
       },
       {
         src: 'assets/images/restroom_angle_side.jpg',
-        label: 'Angle 3 — Side Vanity & Shower Door',
+        label: 'Angle 2 — Side Vanity & Shower Door',
         desc: 'Angled view across the vanity sink and mirror toward the enclosed frosted glass shower area.'
       },
       {
         src: 'assets/images/restroom_angle_shower.jpg',
-        label: 'Angle 4 — Rainfall Shower Cubicle',
+        label: 'Angle 3 — Rainfall Shower Cubicle',
         desc: 'Inside the tiled shower cubicle featuring a stainless rainfall showerhead, handheld spray, and recessed niche.'
       }
     ]

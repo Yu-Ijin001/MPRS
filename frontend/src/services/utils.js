@@ -79,7 +79,7 @@ export function downloadReceiptHtmlFile(r) {
     <div class="header">
       <span class="badge">Official Digital Receipt</span>
       <h1>Michael’s Private Resort</h1>
-      <p>Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City • 12-Hour Exclusive Day Use</p>
+      <p>67462332 • San Jose, Rodriguez (Montalban), Rizal • Exclusive 22-Hour Stay</p>
     </div>
     <div class="body">
       <div class="row"><span class="label">Receipt Number</span><strong>${receiptId}</strong></div>
@@ -87,7 +87,7 @@ export function downloadReceiptHtmlFile(r) {
       <div class="row"><span class="label">Guest Name</span><strong>${r.customerName}</strong></div>
       <div class="row"><span class="label">Contact Phone</span><strong>${r.phone || 'N/A'}</strong></div>
       <div class="row"><span class="label">Reserved Date</span><strong>${formatDateDisplay(r.date)}</strong></div>
-      <div class="row"><span class="label">Check-in / Out</span><strong>8:00 AM – 8:00 PM (12 Hours)</strong></div>
+      <div class="row"><span class="label">Check-in / Out</span><strong>2:00 PM – 12:00 NN (Next Day)</strong></div>
       <div class="row"><span class="label">Number of Guests</span><strong>${r.guests} Pax</strong></div>
       <div class="row"><span class="label">Booking Status</span><strong>${r.status}</strong></div>
       <div class="finance">

@@ -18,7 +18,7 @@ export function CustomerNavbar({ activeTab, onNavigate, onSwitchToAdmin, onOpenS
           <div className="logo-icon">🏝️</div>
           <div className="brand-text">
             <h1>Michael’s Private Resort</h1>
-            <span>Exclusive 12-Hour Day Use • Caloocan City</span>
+            <span>Exclusive 22-Hour Resort Stay • Rodriguez, Rizal</span>
           </div>
         </a>
 

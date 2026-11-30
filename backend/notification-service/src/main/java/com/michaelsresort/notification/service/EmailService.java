@@ -36,7 +36,7 @@ public class EmailService {
     private final SmsLogRepository smsLogRepository;
     private final AdminAlertRepository adminAlertRepository;
 
-    @Value("${app.mail.from:}")
+    @Value("${app.mail.from:michaels.privateresort@gmail.com}")
     private String mailFrom;
 
     @Value("${app.mail.from-name:Michael's Private Resort}")
@@ -163,15 +163,9 @@ public class EmailService {
         }
 
         try {
-            String senderEmail = (mailFrom != null && !mailFrom.isBlank()) ? mailFrom.trim()
-                    : (mailUsername != null ? mailUsername.trim() : "");
-            if (senderEmail.isBlank()) {
-                log.warn("[EMAIL SERVICE] Missing MAIL_USERNAME / MAIL_FROM Gmail sender.");
-                return false;
-            }
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(senderEmail, mailFromName);
+            helper.setFrom(mailFrom, mailFromName);
             helper.setTo(toEmail);
             helper.setSubject(subject);
             helper.setText(htmlContent, true);

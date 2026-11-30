@@ -23,7 +23,7 @@ export function DigitalReceiptModal({ reservation, onClose }) {
               <div className="resort-badge" style={{ marginBottom: 6 }}>OFFICIAL TRANSACTION RECEIPT</div>
               <h3>🏝️ Michael’s Private Resort</h3>
               <p style={{ fontSize: '0.78rem', opacity: 0.85 }}>
-                Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City • 12-Hour Exclusive Day Use
+                67462332 • San Jose, Rodriguez (Montalban), Rizal • Exclusive 22-Hour Stay
               </p>
             </div>
 
@@ -50,7 +50,7 @@ export function DigitalReceiptModal({ reservation, onClose }) {
               </div>
               <div className="receipt-row">
                 <span className="label">Check-In / Out</span>
-                <span className="value">8:00 AM – 8:00 PM (12 Hours)</span>
+                <span className="value">2:00 PM – 12:00 NN (Next Day)</span>
               </div>
               <div className="receipt-row">
                 <span className="label">Number of Guests</span>

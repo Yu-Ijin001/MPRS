@@ -21,7 +21,7 @@ envVarGroups:
       - key: MAIL_ENABLED
         value: "true"
       - key: MAIL_HOST
-        value: "smtp.gmail.com"
+        value: "in-v3.mailjet.com"
       - key: MAIL_PORT
         value: "587"
       - key: MAIL_USERNAME

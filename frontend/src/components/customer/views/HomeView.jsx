@@ -55,7 +55,7 @@ export function HomeView({ onStartBooking, onNavigate, onOpenLightbox, onOpenSta
               letterSpacing: '0.6px'
             }}
           >
-            ✨ EXCLUSIVE 1-BOOKING-PER-DAY SANCTUARY • CALOOCAN CITY
+            ✨ EXCLUSIVE 1-BOOKING-PER-DAY SANCTUARY • RODRIGUEZ, RIZAL
           </span>
           <h2>Experience Private Tropical Relaxation at Michael’s Private Resort</h2>
           <p>

@@ -21,7 +21,7 @@ export function CustomerFooter({
           <div>
             <h3 style={{ color: '#fff', marginBottom: 10 }}>🏝️ Michael’s Private Resort</h3>
             <p style={{ fontSize: '0.86rem', lineHeight: 1.6, opacity: 0.85 }}>
-              Your exclusive day-use sanctuary at Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City. Private swimming pool, videoke, kitchen with stove, and pavilion lounge for your family and events.
+              Your exclusive 22-hour sanctuary in San Jose, Rodriguez (Montalban), Rizal. Private swimming pools, air-conditioned rooms, pavilion, videoke, and billiards for your family and events.
             </p>
           </div>
 
@@ -105,7 +105,7 @@ export function CustomerFooter({
           <div>
             <h4 style={{ color: '#fff', marginBottom: 10 }}>Contact & Location</h4>
             <p style={{ fontSize: '0.86rem', lineHeight: 1.7, color: '#94a3b8' }}>
-              📍 Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City<br />
+              📍 67462332, San Jose, Rodriguez (Montalban), Rizal, Philippines<br />
               📞 +63 917 555 0199<br />
               ✉️ inquiries@michaelsprivateresort.com<br />
               🕒 Check-In: 2:00 PM | Check-Out: 12:00 NN

@@ -383,7 +383,7 @@ export function AuthModal() {
                 <input
                   type="text"
                   className="form-control"
-                  placeholder="Quezon City / Caloocan City"
+                  placeholder="Quezon City / Rodriguez, Rizal"
                   value={regAddress}
                   onChange={(e) => setRegAddress(e.target.value)}
                 />

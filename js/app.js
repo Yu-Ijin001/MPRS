@@ -5139,25 +5139,25 @@ function renderAdminNotifications(container) {
       <!-- Direct SMS Input & Dispatch Form -->
       <div style="padding:18px 20px;">
         <form onsubmit="event.preventDefault(); adminSendDirectSms();">
-          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:12px;">
-            <div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-bottom:14px;">
+            <div style="min-width:0;">
               <label class="form-label" style="font-size:0.78rem;">🔎 Select Customer / Reservation (Auto-Fill)</label>
-              <select class="form-select" id="admin-sms-select-guest" onchange="adminOnSelectSmsRecipient(this.value)" style="font-size:0.84rem;">
+              <select class="form-select" id="admin-sms-select-guest" onchange="adminOnSelectSmsRecipient(this.value)" style="font-size:0.84rem; width:100%; max-width:100%; box-sizing:border-box; text-overflow:ellipsis;">
                 <option value="">— Type any recipient &amp; mobile number manually —</option>
                 ${bookingsAndCustomers.map(item => `<option value="${encodeURIComponent(JSON.stringify(item))}">${item.label}</option>`).join('')}
               </select>
             </div>
-            <div>
+            <div style="min-width:0;">
               <label class="form-label" style="font-size:0.78rem;">Recipient Name *</label>
-              <input type="text" class="form-input" id="admin-sms-recipient" placeholder="e.g. Maria Santos" required style="font-size:0.84rem;" />
+              <input type="text" class="form-input" id="admin-sms-recipient" placeholder="e.g. Maria Santos" required style="font-size:0.84rem; width:100%; box-sizing:border-box;" />
             </div>
-            <div>
+            <div style="min-width:0;">
               <label class="form-label" style="font-size:0.78rem;">Mobile Number (PH 09XX) *</label>
-              <input type="tel" class="form-input" id="admin-sms-phone" placeholder="e.g. 0917-123-4567" required style="font-size:0.84rem;" />
+              <input type="tel" class="form-input" id="admin-sms-phone" placeholder="e.g. 0917-123-4567" required style="font-size:0.84rem; width:100%; box-sizing:border-box;" />
             </div>
-            <div>
+            <div style="min-width:0;">
               <label class="form-label" style="font-size:0.78rem;">Quick Message Template</label>
-              <select class="form-select" id="admin-sms-template" onchange="adminApplySmsTemplate(this.value)" style="font-size:0.84rem;">
+              <select class="form-select" id="admin-sms-template" onchange="adminApplySmsTemplate(this.value)" style="font-size:0.84rem; width:100%; max-width:100%; box-sizing:border-box;">
                 <option value="Custom SMS Notice">✍️ Custom Message (Type freely)</option>
                 <option value="Booking Confirmation">✅ Booking Confirmation &amp; Gate Pass</option>
                 <option value="Check-In Reminder">⏰ Check-In Schedule Reminder (8AM–8PM)</option>
@@ -5168,9 +5168,9 @@ function renderAdminNotifications(container) {
           </div>
 
           <input type="hidden" id="admin-sms-booking-ref" value="" />
-          <div style="margin-bottom:12px;">
+          <div style="margin-bottom:14px;">
             <label class="form-label" style="font-size:0.78rem;">SMS Message Content *</label>
-            <textarea class="form-input" id="admin-sms-message" rows="3" placeholder="Type your SMS message to the customer here..." required style="font-size:0.86rem;"></textarea>
+            <textarea class="form-input" id="admin-sms-message" rows="3" placeholder="Type your SMS message to the customer here..." required style="font-size:0.86rem; width:100%; min-height:90px; box-sizing:border-box; display:block; resize:vertical;"></textarea>
           </div>
 
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">

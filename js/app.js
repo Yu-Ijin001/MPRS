@@ -4094,18 +4094,18 @@ function renderAdminReservations(container) {
       </div>
 
       <div class="admin-table-wrap">
-        <table class="admin-table">
+        <table class="admin-table admin-res-table">
           <thead>
             <tr>
-              <th style="width:130px;">Ref No.</th>
+              <th>Ref No.</th>
               <th>Customer</th>
-              <th style="width:125px;">Contact</th>
-              <th style="width:125px;">Reserved Date</th>
-              <th style="width:135px;">Session</th>
-              <th style="width:75px;">Guests</th>
-              <th style="width:145px;">Paid / Balance</th>
-              <th style="width:145px;">Status (Editable)</th>
-              <th style="width:235px;">Actions</th>
+              <th>Contact</th>
+              <th>Reserved Date</th>
+              <th>Session</th>
+              <th style="text-align:center;">Guests</th>
+              <th>Paid / Balance</th>
+              <th>Status (Editable)</th>
+              <th style="text-align:right;">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -4115,13 +4115,13 @@ function renderAdminReservations(container) {
                 <td><span style="font-weight:600; color:var(--text-title);">${r.customerName}</span></td>
                 <td style="white-space:nowrap;">${r.phone}</td>
                 <td style="white-space:nowrap;">${formatDateDisplay(r.date)}</td>
-                <td style="white-space:nowrap;">8:00 AM – 8:00 PM</td>
-                <td>${r.guests}</td>
+                <td style="white-space:nowrap; font-size:0.82rem;">8:00 AM – 8:00 PM</td>
+                <td style="text-align:center;">${r.guests}</td>
                 <td style="white-space:nowrap;">
                   <span style="color:#1d6e3c; font-weight:700;">${formatPHP(r.amountPaid)}</span> /
                   <span style="color:${r.balance > 0 ? 'var(--accent)' : 'var(--text-muted)'};">${formatPHP(r.balance)}</span>
                 </td>
-                <td style="width:155px; vertical-align:middle;">
+                <td style="white-space:nowrap;">
                   <select class="admin-status-dropdown admin-res-status-${(r.status || 'pending').toLowerCase()}" onchange="adminChangeReservationStatus('${r.id}', this.value, this)" title="Change Reservation Status">
                     <option value="Confirmed" ${r.status === 'Confirmed' ? 'selected' : ''}>🟢 Confirmed</option>
                     <option value="Pending" ${r.status === 'Pending' ? 'selected' : ''}>🟡 Pending</option>
@@ -4129,32 +4129,31 @@ function renderAdminReservations(container) {
                     <option value="Completed" ${r.status === 'Completed' ? 'selected' : ''}>🟣 Completed</option>
                   </select>
                 </td>
-                <td style="width:235px; vertical-align:middle;">
+                <td style="text-align:right;">
                   ${r.pendingAction ? `
-                    <div style="margin-bottom:6px; padding:4px 8px; border-radius:6px; background:#fef3c7; border:1px solid #fde68a; font-size:0.72rem; color:#92400e;">
+                    <div style="margin-bottom:6px; padding:4px 8px; border-radius:6px; background:#fef3c7; border:1px solid #fde68a; font-size:0.72rem; color:#92400e; text-align:left;">
                       <strong>${r.pendingAction === 'reschedule_requested' ? `⏳ Reschedule → ${formatDateDisplay(r.requestedDate)}` : '⏳ Cancel Request'}</strong>
                       ${r.requestedReason ? `<div style="margin-top:2px; opacity:0.9;">Reason: ${r.requestedReason}</div>` : ''}
                     </div>
                   ` : ''}
-                  <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; min-height:28px;">
+                  <div class="admin-res-actions" style="justify-content:flex-end;">
                     ${r.pendingAction === 'cancellation_requested' ? `
-                      <button class="btn-primary" style="padding:4px 8px; font-size:0.75rem; background:#dc2626; border-color:#dc2626;" onclick="adminReviewCustomerRequest('${r.id}', 'approve')">Accept Cancel</button>
-                      <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" onclick="adminReviewCustomerRequest('${r.id}', 'decline')">Reject Request</button>
+                      <button class="btn-primary" style="background:#dc2626; border-color:#dc2626;" onclick="adminReviewCustomerRequest('${r.id}', 'approve')">Accept Cancel</button>
+                      <button class="btn-secondary" onclick="adminReviewCustomerRequest('${r.id}', 'decline')">Reject Request</button>
                     ` : r.pendingAction === 'reschedule_requested' ? `
-                      <button class="btn-primary" style="padding:4px 8px; font-size:0.75rem;" onclick="adminReviewCustomerRequest('${r.id}', 'approve')">Accept Resched</button>
-                      <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem; color:#b91c1c;" onclick="adminReviewCustomerRequest('${r.id}', 'decline')">Reject Resched</button>
+                      <button class="btn-primary" onclick="adminReviewCustomerRequest('${r.id}', 'approve')">Accept Resched</button>
+                      <button class="btn-secondary" style="color:#b91c1c;" onclick="adminReviewCustomerRequest('${r.id}', 'decline')">Reject Resched</button>
                     ` : ''}
-                    <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" title="View Details" onclick="openReservationDetailModal('${r.id}')">View</button>
-                    <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" title="Receipt" onclick="viewDigitalReceipt('${r.id}')">Receipt</button>
-                    ${r.status === 'Pending' ? `
-                      <button class="btn-primary" style="padding:4px 8px; font-size:0.75rem;" title="Accept Reservation" onclick="adminConfirmReservation('${r.id}')">Accept</button>
-                      <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem; color:#b91c1c;" title="Reject Reservation" onclick="adminRejectReservation('${r.id}')">Reject</button>
+                    <button class="btn-secondary" title="View Details &amp; Receipt" onclick="openReservationDetailModal('${r.id}')">View</button>
+                    ${!r.pendingAction && r.status === 'Pending' ? `
+                      <button class="btn-primary" title="Accept Reservation" onclick="adminConfirmReservation('${r.id}')">Accept</button>
+                      <button class="btn-secondary" style="color:#b91c1c;" title="Reject Reservation" onclick="adminRejectReservation('${r.id}')">Reject</button>
                     ` : ''}
-                    ${r.status === 'Confirmed' && !r.pendingAction ? `
-                      <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" title="Reschedule" onclick="openRescheduleModal('${r.id}')">Reschedule</button>
+                    ${!r.pendingAction && r.status === 'Confirmed' ? `
+                      <button class="btn-secondary" title="Reschedule" onclick="openRescheduleModal('${r.id}')">Reschedule</button>
                     ` : ''}
-                    ${r.status === 'Cancelled' || r.status === 'Completed' ? `
-                      <button class="btn-danger-outline" style="padding:4px 8px; font-size:0.75rem;" title="Delete Record" onclick="promptDeleteReservation('${r.id}')">Delete</button>
+                    ${!r.pendingAction && (r.status === 'Cancelled' || r.status === 'Completed') ? `
+                      <button class="btn-danger-outline" title="Delete Record" onclick="promptDeleteReservation('${r.id}')">Delete</button>
                     ` : ''}
                   </div>
                 </td>
@@ -4174,7 +4173,7 @@ function renderAdminReservations(container) {
         <div style="font-size:0.82rem; color:var(--text-muted);">Total Logs: <strong>${(data.requestReviewLogs || []).length}</strong></div>
       </div>
       <div class="admin-table-wrap">
-        <table class="admin-table">
+        <table class="admin-table admin-res-table">
           <thead>
             <tr>
               <th>Booking Ref</th>

@@ -2196,6 +2196,29 @@ textarea {
   border-bottom: none;
 }
 
+.admin-res-table th,
+.admin-res-table td {
+  padding: 12px 10px;
+  vertical-align: middle;
+}
+
+.admin-res-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.admin-res-actions .btn-primary,
+.admin-res-actions .btn-secondary,
+.admin-res-actions .btn-danger-outline {
+  padding: 5px 10px;
+  font-size: 0.76rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
 .admin-search-bar {
   display: flex;
   align-items: center;

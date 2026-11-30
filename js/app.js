@@ -3752,6 +3752,15 @@ function submitCustomerPasswordChange() {
 // ==========================================================================
 // ADMIN PORTAL RENDERING
 // ==========================================================================
+if (typeof window !== 'undefined' && !window.__mprAdminSyncListenerAttached) {
+  window.__mprAdminSyncListenerAttached = true;
+  window.addEventListener('mpr-backend-sync-complete', () => {
+    if (typeof AppState !== 'undefined' && AppState.currentPortal === 'admin') {
+      renderAdminView();
+    }
+  });
+}
+
 function renderAdminView() {
   if (!requireAdminAuthentication()) {
     const customerContainer = document.getElementById('portal-customer');
@@ -3761,6 +3770,11 @@ function renderAdminView() {
     AppState.currentPortal = 'customer';
     renderCustomerView();
     return;
+  }
+
+  // Ensure Admin Portal automatically connects and syncs with TiDB Cloud if not yet online
+  if (window.MPRApi && !MPRApi.online && window.MPRStore && typeof MPRStore.syncWithBackend === 'function') {
+    MPRStore.syncWithBackend();
   }
 
   // Synchronize admin sidebar active highlight

@@ -1656,17 +1656,59 @@ const MPRStore = {
     return { success: true, message: `Reservation ${id} deleted successfully.` };
   },
 
-  async syncWithBackend() {
-    if (!window.MPRApi) return;
-    const isOnline = await MPRApi.checkHealth();
-    if (!isOnline) {
-      console.log('[TiDB Cloud] Backend Gateway is offline. Using local storage fallback.');
-      return;
-    }
+  _syncPromise: null,
+  _retryAttempts: 0,
+  _retryTimer: null,
+  _keepAliveTimer: null,
 
-    console.log('[TiDB Cloud] Online! Synchronizing live database state...');
-    try {
-      const data = this.get();
+  _scheduleBackendRetry() {
+    if (this._retryTimer) return;
+    const delays = [4000, 8000, 12000, 20000];
+    const delay = delays[Math.min(this._retryAttempts, delays.length - 1)];
+    this._retryAttempts += 1;
+    this._retryTimer = setTimeout(() => {
+      this._retryTimer = null;
+      if (window.MPRApi && !MPRApi.online) {
+        this.syncWithBackend();
+      }
+    }, delay);
+  },
+
+  startBackendKeepAlive() {
+    if (this._keepAliveTimer || typeof window === 'undefined') return;
+    this._keepAliveTimer = setInterval(async () => {
+      if (!window.MPRApi) return;
+      if (document.visibilityState === 'hidden') return;
+      if (!MPRApi.online) {
+        await this.syncWithBackend();
+      } else {
+        // Lightweight ping to keep Render gateway & TiDB pool warm while portal is open
+        await MPRApi.checkHealth();
+      }
+    }, 45000);
+  },
+
+  async syncWithBackend(force = false) {
+    if (!window.MPRApi) return false;
+    if (this._syncPromise && !force) return this._syncPromise;
+
+    this._syncPromise = (async () => {
+      const isOnline = await MPRApi.checkHealth();
+      if (!isOnline) {
+        console.log('[TiDB Cloud] Backend Gateway waking up or unreachable. Retrying automatically...');
+        this._scheduleBackendRetry();
+        return false;
+      }
+
+      this._retryAttempts = 0;
+      if (this._retryTimer) {
+        clearTimeout(this._retryTimer);
+        this._retryTimer = null;
+      }
+
+      console.log('[TiDB Cloud] Online! Synchronizing live database state...');
+      try {
+        const data = this.get();
 
       // 1. Sync live reservations from TiDB Cloud
       const resResult = await MPRApi.getReservations();
@@ -1780,8 +1822,17 @@ const MPRStore = {
       window.dispatchEvent(new CustomEvent('mpr-backend-sync-complete'));
       window.dispatchEvent(new CustomEvent('mpr-data-changed'));
       console.log('[TiDB Cloud] Data synchronized successfully with TiDB Cloud!');
+      return true;
     } catch (err) {
       console.warn('[TiDB Cloud] Sync error:', err);
+      return false;
+    }
+    })();
+
+    try {
+      return await this._syncPromise;
+    } finally {
+      this._syncPromise = null;
     }
   },
 
@@ -3383,11 +3434,15 @@ if (typeof window !== 'undefined') {
   }
 }
 
-// Automatic background sync on load
+// Automatic background sync & keep-alive on load
 if (typeof window !== 'undefined') {
-  window.addEventListener('DOMContentLoaded', () => {
-    setTimeout(() => {
-      MPRStore.syncWithBackend();
-    }, 500);
-  });
+  const bootBackendSync = () => {
+    MPRStore.syncWithBackend();
+    MPRStore.startBackendKeepAlive();
+  };
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', bootBackendSync);
+  } else {
+    bootBackendSync();
+  }
 }

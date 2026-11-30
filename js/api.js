@@ -17,7 +17,9 @@ const MPRApi = {
         window.location.hostname !== '127.0.0.1')))
     ? '/api/v1'
     : 'http://localhost:8080/api/v1',
+  CLOUD_FALLBACK_URL: 'https://mpr-gateway-auth.onrender.com/api/v1',
   online: false,
+  _healthCheckPromise: null,
   token: localStorage.getItem('mprbms_jwt_token') || null,
 
   redactIpAndPorts(str) {
@@ -84,7 +86,7 @@ const MPRApi = {
     };
 
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), options.timeout || 12000);
+    const timeout = setTimeout(() => controller.abort(), options.timeout || 25000);
     config.signal = controller.signal;
 
     try {
@@ -111,37 +113,63 @@ const MPRApi = {
     }
   },
 
-  updateStatusUi(isOnline) {
+  updateStatusUi(state) {
     const badge = document.getElementById('tidb-status-badge');
     const text = document.getElementById('tidb-status-text');
     if (!badge || !text) return;
-    if (isOnline) {
+    if (state === 'connecting') {
+      badge.classList.remove('offline');
+      text.textContent = 'Connecting TiDB...';
+      badge.title = 'Waking up API Gateway & connecting to TiDB Cloud...';
+    } else if (state) {
       badge.classList.remove('offline');
       text.textContent = 'TiDB Cloud Online';
       badge.title = 'Connected to TiDB Cloud via Encrypted API Gateway';
     } else {
       badge.classList.add('offline');
       text.textContent = 'Local Storage Mode';
-      badge.title = 'Backend offline. Running smoothly on local storage fallback.';
+      badge.title = 'Backend unreachable. Click to retry TiDB Cloud connection.';
     }
   },
 
   /**
-   * Health check to detect if Spring Cloud Gateway & TiDB Cloud backend is active
+   * Health check to detect if Spring Cloud Gateway & TiDB Cloud backend is active.
+   * Uses a generous timeout for Render cold starts and automatically falls back
+   * to the live cloud gateway when local localhost:8080 is not running.
    */
   async checkHealth() {
-    try {
-      const res = await this.request('/operations/settings', { method: 'GET', timeout: 2500 });
-      this.online = Boolean(res.ok);
-      this.updateStatusUi(this.online);
-      window.dispatchEvent(new CustomEvent('mpr-backend-status', { detail: { online: this.online } }));
-      return this.online;
-    } catch {
-      this.online = false;
-      this.updateStatusUi(false);
-      window.dispatchEvent(new CustomEvent('mpr-backend-status', { detail: { online: false } }));
-      return false;
-    }
+    if (this._healthCheckPromise) return this._healthCheckPromise;
+
+    this._healthCheckPromise = (async () => {
+      try {
+        if (!this.online) {
+          this.updateStatusUi('connecting');
+        }
+        let res = await this.request('/operations/settings', { method: 'GET', timeout: 20000 });
+
+        // If running locally (Live Server / file://) and localhost:8080 is offline,
+        // automatically switch to the live Render Cloud Gateway connected to TiDB Cloud.
+        if (!res.ok && res.offline && this.BASE_URL.startsWith('http://localhost:8080') && this.CLOUD_FALLBACK_URL) {
+          console.log('[TiDB Cloud] Local gateway offline. Switching automatically to live Cloud Gateway...');
+          this.BASE_URL = this.CLOUD_FALLBACK_URL;
+          res = await this.request('/operations/settings', { method: 'GET', timeout: 25000 });
+        }
+
+        this.online = Boolean(res.ok);
+        this.updateStatusUi(this.online);
+        window.dispatchEvent(new CustomEvent('mpr-backend-status', { detail: { online: this.online } }));
+        return this.online;
+      } catch {
+        this.online = false;
+        this.updateStatusUi(false);
+        window.dispatchEvent(new CustomEvent('mpr-backend-status', { detail: { online: false } }));
+        return false;
+      } finally {
+        this._healthCheckPromise = null;
+      }
+    })();
+
+    return this._healthCheckPromise;
   },
 
   // ---------------------------------------------------------------------------

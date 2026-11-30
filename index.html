@@ -225,9 +225,9 @@
           </div>
         </div>
         <div class="admin-sidebar-head-actions">
-          <div id="tidb-status-badge" class="tidb-status-badge" title="TiDB Cloud MySQL Connection Status">
+          <div id="tidb-status-badge" class="tidb-status-badge" style="cursor:pointer;" onclick="if(window.MPRStore){MPRStore.syncWithBackend(true);}" title="TiDB Cloud MySQL Connection Status (Click to sync)">
             <span class="tidb-dot"></span>
-            <span id="tidb-status-text">TiDB Ready</span>
+            <span id="tidb-status-text">Connecting TiDB...</span>
           </div>
         </div>
       </div>

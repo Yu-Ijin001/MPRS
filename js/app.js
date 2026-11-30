@@ -4216,6 +4216,8 @@ function setAdminResFilter(filter) {
   renderAdminView();
 }
 
+let pendingReservationAction = null;
+
 function adminChangeReservationStatus(id, newStatus, selectEl) {
   if (!requireAdminAuthentication()) return;
   const reservation = MPRStore.get().reservations.find(item => item.id === id);
@@ -4260,8 +4262,6 @@ function adminChangeReservationStatus(id, newStatus, selectEl) {
   }
   openModal('modal-confirm-reservation-action');
 }
-
-let pendingReservationAction = null;
 
 function adminConfirmReservation(id) {
   if (!requireAdminAuthentication()) return;

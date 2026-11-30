@@ -1442,7 +1442,21 @@ const MPRStore = {
         console.log('[TiDB Cloud] Customer profile synced to database:', cRes);
       }).catch(err => console.warn('[TiDB Cloud] Customer sync note:', err));
 
-      // 2. Sync Reservation directly to TiDB Cloud reservation-service
+      // 2. Dispatch automatic booking confirmation SMS immediately via TextBee
+      const smsCfg = this.getSmsGatewayConfig();
+      this.dispatchSmsByProvider(resObj.phone, detailedSmsMessage, smsCfg);
+      MPRApi.sendSms({
+        recipient: resObj.customerName,
+        phone: resObj.phone,
+        type: 'Booking Confirmation',
+        message: detailedSmsMessage,
+        provider: smsCfg.provider || 'TextBee',
+        deviceId: smsCfg.deviceId || '',
+        apiKey: smsCfg.apiKey || '',
+        senderId: smsCfg.senderName || 'MICHAELS'
+      }).catch(console.warn);
+
+      // 3. Sync Reservation directly to TiDB Cloud reservation-service
       MPRApi.createReservation(resObj).then(async (res) => {
         const liveBookingRef = (res && res.data && (res.data.id || res.data.bookingRef)) ? (res.data.id || res.data.bookingRef) : resObj.id;
         console.log('[TiDB Cloud] Live booking synced:', liveBookingRef);
@@ -1456,7 +1470,7 @@ const MPRStore = {
           }
         }
 
-        // 3. Sync Payment and Receipt directly to TiDB Cloud payment-service
+        // 4. Sync Payment and Receipt directly to TiDB Cloud payment-service
         MPRApi.processPayment({
           bookingRef: liveBookingRef,
           customerName: resObj.customerName,
@@ -1471,20 +1485,6 @@ const MPRStore = {
           console.log('[TiDB Cloud] Live payment and receipt saved to database:', pRes);
           window.dispatchEvent(new CustomEvent('mpr-backend-sync-complete'));
         }).catch(err => console.warn('[TiDB Cloud] Payment sync note:', err));
-
-        // 4. Sync SMS record to the customer's phone via TextBee SMS Gateway
-        const smsCfg = this.getSmsGatewayConfig();
-        this.dispatchSmsByProvider(resObj.phone, detailedSmsMessage, smsCfg);
-        MPRApi.sendSms({
-          recipient: resObj.customerName,
-          phone: resObj.phone,
-          type: 'Booking Confirmation',
-          message: detailedSmsMessage,
-          provider: smsCfg.provider || 'TextBee',
-          deviceId: smsCfg.deviceId || '',
-          apiKey: smsCfg.apiKey || '',
-          senderId: smsCfg.senderName || 'MICHAELS'
-        }).catch(console.warn);
       }).catch(err => {
         console.warn('[TiDB Cloud] Booking sync fallback:', err);
         // Direct payment fallback attempt

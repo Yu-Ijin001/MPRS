@@ -1372,16 +1372,16 @@ const MPRStore = {
       createdAt: resObj.createdAt
     });
 
-    // Build detailed, corporate-grade booking confirmation SMS (GSM-7 ASCII for reliable carrier delivery)
+    // Build detailed yet compact (<=2 GSM-7 segments) corporate confirmation SMS for reliable carrier delivery
     const resortName = (data.resort && data.resort.name) ? data.resort.name : "Michael's Private Resort";
     const resortLocation = (data.resort && data.resort.location) ? data.resort.location : "Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City";
     const resortPhone = (data.resort && data.resort.contactPhone) ? data.resort.contactPhone : "(0916) 520 3311";
 
     const paySummary = isFull
-      ? `Payment: PHP ${resObj.amountPaid.toLocaleString('en-PH')} (Full Payment via ${resObj.paymentMethod || 'GCash'})\nBalance: PHP 0 (Fully Settled)`
-      : `Downpayment: PHP ${resObj.amountPaid.toLocaleString('en-PH')} (via ${resObj.paymentMethod || 'GCash'})\nBalance: PHP ${resObj.balance.toLocaleString('en-PH')} (Payable upon check-in)`;
+      ? `Paid: PHP ${resObj.amountPaid.toLocaleString('en-PH')} (${resObj.paymentMethod || 'GCash'}) | Bal: PHP 0`
+      : `Paid: PHP ${resObj.amountPaid.toLocaleString('en-PH')} (${resObj.paymentMethod || 'GCash'}) | Bal: PHP ${resObj.balance.toLocaleString('en-PH')} (at check-in)`;
 
-    const detailedSmsMessage = `${resortName.toUpperCase()} - Booking Confirmation\n\nDear ${resObj.customerName},\nYour exclusive day-use reservation is confirmed:\n\nReference No.: ${resObj.id}\nDate: ${resObj.date}\nSchedule: 8:00 AM - 8:00 PM (12-Hr Exclusive Day Use)\nGuests: ${resObj.guests} pax\n${paySummary}\nInclusions: Private Pool, Videoke, Kitchen w/ Stove, Pavilion Lounge, Restroom & Shower\nLocation: ${resortLocation}\n\nGate Pass: Present this SMS upon arrival.\nContact: ${resortPhone}`;
+    const detailedSmsMessage = `${resortName.toUpperCase()} - Confirmed\nDear ${resObj.customerName},\nRef: ${resObj.id}\nDate: ${resObj.date} (8AM-8PM, ${resObj.guests} pax)\n${paySummary}\nLoc: ${resortLocation}\nGate Pass: Show this SMS. Info: ${resortPhone}`;
 
     const waPayInfo = isFull
       ? `• *Payment:* ₱${resObj.amountPaid.toLocaleString('en-PH')} (Full Payment via ${resObj.paymentMethod || 'GCash'})\n• *Remaining Balance:* ₱0 (Fully Settled)`
@@ -1446,19 +1446,22 @@ const MPRStore = {
         console.log('[TiDB Cloud] Customer profile synced to database:', cRes);
       }).catch(err => console.warn('[TiDB Cloud] Customer sync note:', err));
 
-      // 2. Dispatch automatic booking confirmation SMS immediately via TextBee
+      // 2. Dispatch booking confirmation SMS (avoid double-sending when backend gateway is online)
       const smsCfg = this.getSmsGatewayConfig();
-      this.dispatchSmsByProvider(resObj.phone, detailedSmsMessage, smsCfg);
-      MPRApi.sendSms({
-        recipient: resObj.customerName,
-        phone: resObj.phone,
-        type: 'Booking Confirmation',
-        message: detailedSmsMessage,
-        provider: smsCfg.provider || 'TextBee',
-        deviceId: smsCfg.deviceId || '',
-        apiKey: smsCfg.apiKey || '',
-        senderId: smsCfg.senderName || 'MICHAELS'
-      }).catch(console.warn);
+      if (window.MPRApi && MPRApi.online) {
+        MPRApi.sendSms({
+          recipient: resObj.customerName,
+          phone: resObj.phone,
+          type: 'Booking Confirmation',
+          message: detailedSmsMessage,
+          provider: smsCfg.provider || 'TextBee',
+          deviceId: smsCfg.deviceId || '',
+          apiKey: smsCfg.apiKey || '',
+          senderId: smsCfg.senderName || 'MICHAELS'
+        }).catch(() => this.dispatchSmsByProvider(resObj.phone, detailedSmsMessage, smsCfg));
+      } else {
+        this.dispatchSmsByProvider(resObj.phone, detailedSmsMessage, smsCfg);
+      }
 
       // 3. Sync Reservation directly to TiDB Cloud reservation-service
       MPRApi.createReservation(resObj).then(async (res) => {
@@ -1664,7 +1667,7 @@ const MPRStore = {
       // Dispatch queued cancellation / rejection / refund / reschedule SMS to customer phone
       pendingSms.forEach(smsPayload => {
         try {
-          this.sendSms(smsPayload);
+          this.sendCustomSms(smsPayload);
         } catch (smsErr) {
           console.warn('[SMS Dispatch] Note:', smsErr);
         }
@@ -1767,7 +1770,7 @@ const MPRStore = {
       sentMap[key] = new Date().toISOString();
       updated = true;
       try {
-        this.sendSms({
+        this.sendCustomSms({
           recipient: res.customerName,
           phone: res.phone,
           type,
@@ -2268,11 +2271,8 @@ const MPRStore = {
 
     this.save(data);
 
-    // 1. Dispatch directly via TextBee SMS Gateway
-    this.dispatchSmsByProvider(cleanPhone, cleanMsg, cfg);
-
-    // 2. Sync to TiDB Cloud Spring Boot notification-service (which also dispatches server-side)
-    if (window.MPRApi && typeof window.MPRApi.sendSms === 'function') {
+    // Dispatch via backend notification-service when online (falls back to direct browser TextBee if offline)
+    if (window.MPRApi && MPRApi.online && typeof window.MPRApi.sendSms === 'function') {
       window.MPRApi.sendSms({
         recipient: cleanRecipient,
         phone: cleanPhone,
@@ -2283,7 +2283,9 @@ const MPRStore = {
         deviceId: cfg.deviceId || '',
         apiKey: cfg.apiKey || '',
         senderId: cfg.senderName || 'MICHAELS'
-      }).catch(err => console.warn('[TiDB Cloud] SMS sync note:', err));
+      }).catch(() => this.dispatchSmsByProvider(cleanPhone, cleanMsg, cfg));
+    } else {
+      this.dispatchSmsByProvider(cleanPhone, cleanMsg, cfg);
     }
 
     // 3. Also support Next.js API Route (/api/sms/send) if running under Next.js server

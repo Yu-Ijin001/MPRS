@@ -1599,7 +1599,7 @@
   </div>
 
   <!-- 11. Gallery Lightbox Modal -->
-  <div class="modal-overlay" id="modal-gallery-lightbox">
+  <div class="modal-overlay" id="modal-gallery-lightbox" style="z-index: 25000;" onclick="if (event.target === this) closeModal('modal-gallery-lightbox');">
     <div class="modal-dialog"
       style="max-width:820px; background:rgba(18, 30, 25, 0.96); border:1px solid rgba(255,255,255,0.15); padding:16px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">

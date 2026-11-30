@@ -7039,25 +7039,6 @@ function openReservationDetailModal(id) {
       <div class="summary-row"><span class="summary-label">GCash Reference:</span><span style="font-family:monospace; font-weight:700;">${res.gcashRefNumber || 'N/A'}</span></div>
     </div>
 
-    <!-- Verification Documents: Proof of Payment & ID -->
-    <div style="margin:16px 0; padding:14px; background:#f8faf9; border:1px solid var(--border-light); border-radius:8px;">
-      <div style="font-size:0.84rem; font-weight:700; color:var(--text-title); margin-bottom:10px;">Verification Documents</div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-        <div>
-          <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:4px;">Proof of Payment (GCash)</div>
-          <div style="width:100%; height:110px; border-radius:6px; overflow:hidden; border:1px solid var(--border-medium); cursor:pointer;" onclick="openGalleryLightbox('${res.proofOfPaymentUrl || 'assets/images/resort_hero.jpg'}', 'GCash Payment Proof', 'Ref: ${res.gcashRefNumber || res.id}')">
-            <img src="${res.proofOfPaymentUrl || 'assets/images/resort_hero.jpg'}" alt="Proof of Payment" style="width:100%; height:100%; object-fit:cover;" />
-          </div>
-        </div>
-        <div>
-          <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:4px;">Customer ID (${res.idType || 'Government ID'})</div>
-          <div style="width:100%; height:110px; border-radius:6px; overflow:hidden; border:1px solid var(--border-medium); cursor:pointer;" onclick="openGalleryLightbox('${res.validIdUrl || 'assets/images/resort_common.jpg'}', 'Valid ID Photo', 'Type: ${res.idType || 'Government ID'}')">
-            <img src="${res.validIdUrl || 'assets/images/resort_common.jpg'}" alt="Valid ID" style="width:100%; height:100%; object-fit:cover;" />
-          </div>
-        </div>
-      </div>
-    </div>
-
     <div style="display:flex; gap:10px; justify-content:flex-end;">
       ${res.status === 'Pending' ? `
         <button class="btn-primary" onclick="adminConfirmReservation('${res.id}'); closeModal('modal-res-detail');">Confirm Reservation</button>

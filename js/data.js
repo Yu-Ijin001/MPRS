@@ -30,7 +30,7 @@ const INITIAL_DATA = {
       description: "Clean private swimming pool (4ft to 6ft depth) with shallow kiddie ledge, crystal-clear water with 24/7 continuous filtration, outdoor shower, and sun loungers.",
       status: "Operational",
       badge: "Included in ₱5,500",
-      image: "assets/images/resort_pool.jpg",
+      image: "assets/images/fac_pool_real.jpg",
       details: ["Continuous water filtration", "Non-slip pool deck", "Outdoor rinse shower", "4 loungers & parasols"]
     },
     {
@@ -40,7 +40,7 @@ const INITIAL_DATA = {
       description: "Complete karaoke setup with latest updated 2026 song book, two wireless microphones, clear sound amplifiers, and flat-screen display.",
       status: "Operational",
       badge: "Unlimited Use",
-      image: "assets/images/resort_videoke.jpg",
+      image: "assets/images/fac_videoke_real.jpg",
       details: ["Updated 2026 songbook", "Dual wireless mics", "HD monitor display", "Sound volume controls"]
     },
     {
@@ -50,7 +50,7 @@ const INITIAL_DATA = {
       description: "Dedicated cooking facility equipped with heavy-duty 2-burner gas stove, spacious stainless food prep counters, washing sink, large refrigerator, and grill area.",
       status: "Operational",
       badge: "LPG Gas Included",
-      image: "assets/images/resort_kitchen.jpg",
+      image: "assets/images/fac_kitchen_real.jpg",
       details: ["2-burner heavy duty gas stove", "LPG gas provided", "Two-door refrigerator", "Spacious wash sink & counters"]
     },
     {
@@ -60,7 +60,7 @@ const INITIAL_DATA = {
       description: "Open-air covered pavilion with durable wooden family dining tables and chairs for up to 30 people, ambient lighting, ceiling fans, and refreshing pool view.",
       status: "Operational",
       badge: "Seats 30 Guests",
-      image: "assets/images/resort_hero.jpg",
+      image: "assets/images/fac_pavilion_real.jpg",
       details: ["Covered from sun and rain", "3 large solid dining tables", "Ceiling fans & warm lighting", "Scenic pool & garden view"]
     },
     {
@@ -70,7 +70,7 @@ const INITIAL_DATA = {
       description: "Spotless, sanitized private restrooms with shower cubicles, toilet with bidet, hand wash sink, and changing area for guests.",
       status: "Operational",
       badge: "Sanitized Daily",
-      image: "assets/images/resort_restroom.jpg",
+      image: "assets/images/fac_restroom_real.jpg",
       details: ["Separate shower and toilet stalls", "Hygienic bidet spray", "Vanity mirror & wash sink", "Dedicated changing area"]
     }
   ],

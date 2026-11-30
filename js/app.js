@@ -6053,35 +6053,35 @@ function renderAdminFacilities(container) {
       category: 'SWIMMING POOL',
       name: 'Swimming Pool',
       desc: 'Exclusive-access chlorinated fresh swimming pool with ambient lighting and safe pool steps.',
-      image: 'assets/images/resort_pool.jpg'
+      image: 'assets/images/fac_pool_real.jpg'
     },
     {
       id: 'videoke',
       category: 'ENTERTAINMENT',
       name: 'Videoke Sound System',
       desc: 'High-power karaoke machine with 2 microphones, modern song hits catalog, and digital equalizer.',
-      image: 'assets/images/resort_videoke.jpg'
+      image: 'assets/images/fac_videoke_real.jpg'
     },
     {
       id: 'kitchen',
       category: 'COOKING & GRILL',
       name: 'Kitchen with Stove',
       desc: 'Outdoor kitchenette equipped with heavy-duty 2-burner gas stove, sink counter, and refrigerator.',
-      image: 'assets/images/resort_kitchen.jpg'
+      image: 'assets/images/fac_kitchen_real.jpg'
     },
     {
       id: 'common',
       category: 'COMMON AREA',
       name: 'Common Area (Pavilion)',
       desc: 'Spacious covered veranda pavilion with banquet tables and seating for up to 30 day-use guests.',
-      image: 'assets/images/resort_hero.jpg'
+      image: 'assets/images/fac_pavilion_real.jpg'
     },
     {
       id: 'restroom',
       category: 'RESTROOM & SHOWER',
       name: 'Restroom & Shower',
       desc: 'Sanitized private restroom, changing stalls, and outdoor freshwater rinse shower.',
-      image: 'assets/images/resort_restroom.jpg'
+      image: 'assets/images/fac_restroom_real.jpg'
     }
   ];
 

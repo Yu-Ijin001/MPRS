@@ -38,7 +38,7 @@ public class OperationsService {
             f1.setDescription("Clean private swimming pool (4ft to 6ft depth) with shallow kiddie ledge, crystal-clear water with 24/7 continuous filtration, outdoor shower, and sun loungers.");
             f1.setStatus("Operational");
             f1.setBadge("Included in ₱5,500");
-            f1.setImage("assets/images/resort_pool.jpg");
+            f1.setImage("assets/images/fac_pool_real.jpg");
             f1.setDetailsJson("Continuous water filtration;;Non-slip pool deck;;Outdoor rinse shower;;4 loungers & parasols");
             facilityRepository.save(f1);
 
@@ -49,7 +49,7 @@ public class OperationsService {
             f2.setDescription("Complete karaoke setup with latest updated 2026 song book, two wireless microphones, clear sound amplifiers, and flat-screen display.");
             f2.setStatus("Operational");
             f2.setBadge("Unlimited Use");
-            f2.setImage("assets/images/resort_common.jpg");
+            f2.setImage("assets/images/fac_videoke_real.jpg");
             f2.setDetailsJson("Updated 2026 songbook;;Dual wireless mics;;HD monitor display;;Sound volume controls");
             facilityRepository.save(f2);
 
@@ -60,7 +60,7 @@ public class OperationsService {
             f3.setDescription("Dedicated cooking facility equipped with heavy-duty 2-burner gas stove, spacious stainless food prep counters, washing sink, large refrigerator, and grill area.");
             f3.setStatus("Operational");
             f3.setBadge("LPG Gas Included");
-            f3.setImage("assets/images/resort_kitchen.jpg");
+            f3.setImage("assets/images/fac_kitchen_real.jpg");
             f3.setDetailsJson("2-burner heavy duty gas stove;;LPG gas provided;;Two-door refrigerator;;Spacious wash sink & counters");
             facilityRepository.save(f3);
 
@@ -71,7 +71,7 @@ public class OperationsService {
             f4.setDescription("Open-air covered pavilion with durable wooden family dining tables and chairs for up to 30 people, ambient lighting, ceiling fans, and refreshing pool view.");
             f4.setStatus("Operational");
             f4.setBadge("Seats 30 Guests");
-            f4.setImage("assets/images/resort_hero.jpg");
+            f4.setImage("assets/images/fac_pavilion_real.jpg");
             f4.setDetailsJson("Covered from sun and rain;;3 large solid dining tables;;Ceiling fans & warm lighting;;Scenic pool & garden view");
             facilityRepository.save(f4);
 
@@ -82,7 +82,7 @@ public class OperationsService {
             f5.setDescription("Spotless, sanitized private restrooms with shower cubicles, toilet with bidet, hand wash sink, and changing area for guests.");
             f5.setStatus("Operational");
             f5.setBadge("Sanitized Daily");
-            f5.setImage("assets/images/resort_restroom.jpg");
+            f5.setImage("assets/images/fac_restroom_real.jpg");
             f5.setDetailsJson("Separate shower and toilet stalls;;Hygienic bidet spray;;Vanity mirror & wash sink;;Dedicated changing area");
             facilityRepository.save(f5);
         }

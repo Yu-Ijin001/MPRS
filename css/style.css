@@ -3213,9 +3213,12 @@ body:has(.auth-modal-overlay.active) #back-to-top-btn {
 
 .auth-password-wrap {
   position: relative;
+  width: 100%;
 }
 
 .auth-password-wrap .form-input {
+  width: 100%;
+  box-sizing: border-box;
   padding-right: 66px;
 }
 

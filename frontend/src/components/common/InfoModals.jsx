@@ -27,7 +27,7 @@ export function FAQsModal({ isOpen, onClose, onBookNow }) {
     },
     {
       q: 'Where is Michael’s Private Resort located?',
-      a: 'We are located at 67462332, San Jose, Rodriguez (Montalban), Rizal, Philippines — easily accessible via Waze and Google Maps.'
+      a: 'We are located at Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City — easily accessible via Waze and Google Maps.'
     }
   ];
 
@@ -107,7 +107,7 @@ export function TermsModal({ isOpen, onClose, onAccept }) {
           <div style={{ marginBottom: 14, padding: 14, background: '#f8fafc', borderRadius: 10, border: '1px solid #e2e8f0' }}>
             <strong style={{ color: '#0f172a' }}>3. Rescheduling & Cancellation Policy</strong>
             <p style={{ marginTop: 4 }}>
-              Downpayments are non-refundable if cancelled within 7 days of the booking date, except in cases of severe typhoon/flooding alerts in Rodriguez, Rizal. Guests may reschedule to another open calendar date free of charge with advance notice.
+              Downpayments are non-refundable if cancelled within 7 days of the booking date, except in cases of severe typhoon/flooding alerts in Caloocan City. Guests may reschedule to another open calendar date free of charge with advance notice.
             </p>
           </div>
 

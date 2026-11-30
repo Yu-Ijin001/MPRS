@@ -104,7 +104,7 @@ export function ChatbotWidget({
         reply = `A minimum ${resortInfo.downpaymentPercent || 30}% Downpayment (${dp}) via GCash (0917-555-0199) reserves your date. The remaining 70% balance is payable upon check-in.`;
         break;
       case 'Location':
-        reply = 'We are located at 67462332, San Jose, Rodriguez (Montalban), Rizal, Philippines — searchable on Waze & Google Maps.';
+        reply = 'We are located at Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City — searchable on Waze & Google Maps.';
         break;
       default:
         reply = `We offer an exclusive 22-hour private stay for ${price}. Click "Book Now" or switch to "Live Admin Chat" if you have specific requests!`;
@@ -130,7 +130,7 @@ export function ChatbotWidget({
       } else if (q.includes('check') || q.includes('time') || q.includes('hour')) {
         reply = 'Check-in is at 2:00 PM and Check-out is at 12:00 NN the next day (22 hours total).';
       } else if (q.includes('locat') || q.includes('where') || q.includes('address')) {
-        reply = 'We are at 67462332, San Jose, Rodriguez (Montalban), Rizal, Philippines.';
+        reply = 'We are located at Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City.';
       } else if (q.includes('gcash') || q.includes('pay') || q.includes('down')) {
         reply = 'GCash Number: 0917-555-0199 (Michael R. / Resort Admin). Upload your GCash screenshot on Step 4 of the Booking Wizard!';
       }

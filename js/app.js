@@ -1658,7 +1658,7 @@ function renderCustomerHome(container) {
               <span class="inc-wf-badge">Clean & Filtered</span>
             </div>
             <div class="inc-wf-img-wrap">
-              <img src="assets/images/pool_angle_front.jpg" alt="Private pool" />
+              <img data-facility-key="pool" src="assets/images/pool_angle_front.jpg" alt="Private pool" style="transition: opacity 0.35s ease;" />
             </div>
             <div class="inc-wf-body">
               <p>Clean swimming pool (4ft-6ft) with shallow kiddie ledge, poolside basketball hoop, and outdoor shower.</p>
@@ -1672,7 +1672,7 @@ function renderCustomerHome(container) {
               <span class="inc-wf-badge">Unlimited</span>
             </div>
             <div class="inc-wf-img-wrap">
-              <img src="assets/images/videoke_angle_main.jpg" alt="Videoke Sound System" />
+              <img data-facility-key="videoke" src="assets/images/videoke_angle_main.jpg" alt="Videoke Sound System" style="transition: opacity 0.35s ease;" />
             </div>
             <div class="inc-wf-body">
               <p>Unlimited videoke sound system with flat-screen TV, JBL party speaker, &amp; 2 wireless mics.</p>
@@ -1686,7 +1686,7 @@ function renderCustomerHome(container) {
               <span class="inc-wf-badge">LPG Included</span>
             </div>
             <div class="inc-wf-img-wrap">
-              <img src="assets/images/kitchen_angle_front.jpg" alt="Kitchen with gas stove" />
+              <img data-facility-key="kitchen" src="assets/images/kitchen_angle_front.jpg" alt="Kitchen with gas stove" style="transition: opacity 0.35s ease;" />
             </div>
             <div class="inc-wf-body">
               <p>L-shaped marble-tile counter, gas stove &amp; oven (LPG included), overhead cabinets, and food prep sink.</p>
@@ -1700,7 +1700,7 @@ function renderCustomerHome(container) {
               <span class="inc-wf-badge">Up to 30 Guests</span>
             </div>
             <div class="inc-wf-img-wrap">
-              <img src="assets/images/pavilion_angle_overview.jpg" alt="Covered pavilion dining lounge" />
+              <img data-facility-key="pavilion" src="assets/images/pavilion_angle_overview.jpg" alt="Covered pavilion dining lounge" style="transition: opacity 0.35s ease;" />
             </div>
             <div class="inc-wf-body">
               <p>Covered dining pavilion seating 30 guests with tables, chairs, ceiling fans, &amp; zero corkage.</p>
@@ -1714,7 +1714,7 @@ function renderCustomerHome(container) {
               <span class="inc-wf-badge">Sanitized Daily</span>
             </div>
             <div class="inc-wf-img-wrap">
-              <img src="assets/images/restroom_angle_entrance.jpg" alt="Sanitized restroom and shower cubicles" />
+              <img data-facility-key="restroom" src="assets/images/restroom_angle_entrance.jpg" alt="Sanitized restroom and shower cubicles" style="transition: opacity 0.35s ease;" />
             </div>
             <div class="inc-wf-body">
               <p>Spotless, sanitized private restroom with modern vanity sink, rainfall shower cubicle, and toilet with bidet.</p>
@@ -1945,6 +1945,35 @@ function initInclusionsCarousel() {
       }
     }, 60);
   }, { passive: true });
+
+  startInclusionsAutoRotate();
+}
+
+let inclusionsImageRotateTimer = null;
+function startInclusionsAutoRotate() {
+  if (inclusionsImageRotateTimer) {
+    clearInterval(inclusionsImageRotateTimer);
+  }
+  inclusionsImageRotateTimer = setInterval(() => {
+    const track = document.getElementById('inclusions-carousel-track');
+    if (!track || typeof FACILITY_ANGLES_DATA === 'undefined') return;
+    const imgs = track.querySelectorAll('img[data-facility-key]');
+    imgs.forEach((img) => {
+      const key = img.getAttribute('data-facility-key');
+      const fac = FACILITY_ANGLES_DATA[key];
+      if (!fac || !Array.isArray(fac.angles) || fac.angles.length < 2) return;
+      const currentSrc = img.getAttribute('src') || '';
+      const candidates = fac.angles.filter(a => a.src !== currentSrc);
+      const pool = candidates.length ? candidates : fac.angles;
+      const picked = pool[Math.floor(Math.random() * pool.length)];
+      if (!picked || !picked.src) return;
+      img.style.opacity = '0.25';
+      setTimeout(() => {
+        img.setAttribute('src', picked.src);
+        img.style.opacity = '1';
+      }, 180);
+    });
+  }, 10000);
 }
 
 function scrollToFacilities() {

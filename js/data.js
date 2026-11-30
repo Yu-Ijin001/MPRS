@@ -19,7 +19,7 @@ const INITIAL_DATA = {
     location: "Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City",
     contactPhone: "(0916) 520 3311",
     contactEmail: "michaels.privateresort@gmail.com",
-    gcashNumber: "0916-520-3311 (Michael R.)",
+    gcashNumber: "(0916) 520 3311 (FR****S CL***E E.)",
     notes: "Strictly day-use only. No overnight stays. No sleeping rooms or accommodations."
   },
   facilities: [

@@ -2892,7 +2892,7 @@ function renderWizardStep4() {
       </div>
 
       <div style="font-size:0.85rem; color:var(--text-title); font-weight:600;">
-        ${String(MPRStore.get()?.resort?.name || "Michael's Private Resort").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))} • GCash: ${String(MPRStore.get()?.resort?.gcashNumber || '0916-520-3311 (Michael R.)').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+        ${String(MPRStore.get()?.resort?.name || "Michael's Private Resort").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))} • GCash: ${String(MPRStore.get()?.resort?.gcashNumber || '(0916) 520 3311 (FR****S CL***E E.)').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
       </div>
       <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">
         After sending via GCash, please enter your transaction reference number and attach screenshot proof below.

@@ -92,9 +92,9 @@ public class OperationsService {
             settingRepository.save(new ResortSetting("downpayment", "1000"));
             settingRepository.save(new ResortSetting("capacity", "Up to 30 Guests"));
             settingRepository.save(new ResortSetting("location", "Purok 3, Barangay San Jose, Antipolo, Rizal"));
-            settingRepository.save(new ResortSetting("contactPhone", "0917-829-4512"));
+            settingRepository.save(new ResortSetting("contactPhone", "(0916) 520 3311"));
             settingRepository.save(new ResortSetting("contactEmail", "michaels.privateresort@gmail.com"));
-            settingRepository.save(new ResortSetting("gcashNumber", "0917-829-4512 (Michael R.)"));
+            settingRepository.save(new ResortSetting("gcashNumber", "(0916) 520 3311 (FR****S CL***E E.)"));
             settingRepository.save(new ResortSetting("notes", "Strictly day-use only. No overnight stays. No sleeping rooms or accommodations."));
         }
     }

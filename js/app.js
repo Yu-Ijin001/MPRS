@@ -8201,6 +8201,16 @@ function toggleFooterCollapse(headerEl) {
   parentCol.classList.toggle('is-open');
 }
 
+function scrollToCustomerContact() {
+  if (typeof closeCustMobileMenu === 'function') closeCustMobileMenu();
+  const footer = document.getElementById('cust-footer');
+  if (!footer) return;
+  if (window.innerWidth < 768) {
+    footer.querySelectorAll('.cust-footer-collapse').forEach(col => col.classList.add('is-open'));
+  }
+  footer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 // ==========================================================================
 // BACK TO TOP HANDLERS
 // ==========================================================================

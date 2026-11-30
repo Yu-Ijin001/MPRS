@@ -5977,11 +5977,14 @@ function renderAdminHistory(container) {
         <p>Complete chronological event trail of bookings, GCash payments, cancellations, reschedules, and security adjustments.</p>
       </div>
 
-      <div class="admin-topbar-actions">
+      <div class="admin-topbar-actions" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
         <div class="admin-search-bar">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           <input type="text" id="admin-history-search" placeholder="Search history..." value="${currentHistorySearch}" oninput="filterAdminHistorySearch(this.value)" />
         </div>
+        ${(data.auditHistory || []).length > 0 ? `
+          <button type="button" class="btn-outline-sm" onclick="clearAdminAuditHistory()" style="color:#dc2626; border-color:rgba(220,38,38,0.35); white-space:nowrap;">Clear History</button>
+        ` : ''}
       </div>
     </div>
 
@@ -6157,6 +6160,22 @@ function submitAuditNoteForm() {
     showToast(result.message || 'Failed to update audit log.', '⚠️');
   }
 }
+
+function clearAdminAuditHistory() {
+  if (!requireAdminAuthentication()) return;
+  if (!confirm('Are you sure you want to clear all System Audit & Booking History records? This cannot be undone.')) {
+    return;
+  }
+  const data = MPRStore.get();
+  data.auditHistory = [];
+  MPRStore.save(data);
+  showToast('Audit history cleared!', '✅');
+  if (AppState.currentPortal === 'admin' && AppState.currentAdminView === 'admin-history') {
+    const container = document.getElementById('admin-content-area');
+    if (container) renderAdminHistory(container);
+  }
+}
+window.clearAdminAuditHistory = clearAdminAuditHistory;
 
 // ==========================================================================
 // ADMIN FACILITIES MANAGEMENT (Page 10 Top)

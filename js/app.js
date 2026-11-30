@@ -3496,6 +3496,10 @@ function renderCustomerProfile(container) {
     return;
   }
   const initials = (user.name || user.email || 'U').split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase();
+  const socialProvider = (user.socialProvider || '').toLowerCase();
+  const isSocialUser = socialProvider === 'google' || socialProvider === 'facebook' || String(user.id || '').startsWith('USR-SOCIAL-');
+  const providerLabel = socialProvider === 'facebook' ? 'Facebook' : (socialProvider === 'google' ? 'Google' : 'Social Account');
+
   container.innerHTML = `
     <div class="cust-page-container">
       <div class="page-header-simple">
@@ -3510,7 +3514,7 @@ function renderCustomerProfile(container) {
           </div>
           <div>
             <h3 style="font-size:1.2rem; color:var(--text-title); font-weight:700;">${user.name}</h3>
-            <span class="badge badge-confirmed" style="margin-top:4px;">Verified Customer</span>
+            <span class="badge badge-confirmed" style="margin-top:4px;">${isSocialUser ? `Verified via ${providerLabel}` : 'Verified Customer'}</span>
           </div>
         </div>
 
@@ -3538,6 +3542,15 @@ function renderCustomerProfile(container) {
         </div>
       </div>
 
+      ${isSocialUser ? `
+      <!-- Connected Social Account Security Notice -->
+      <div class="wizard-card" style="max-width:600px; margin:24px auto 0;">
+        <h3 style="font-size:1.1rem; color:var(--text-title); font-weight:700; margin-bottom:8px;">Account Security (${providerLabel})</h3>
+        <p style="font-size:0.85rem; color:var(--text-muted); line-height:1.5;">
+          You are signed in using <strong>Continue with ${providerLabel}</strong>. Your password and login security are managed directly through your ${providerLabel} account—no separate resort password is required.
+        </p>
+      </div>
+      ` : `
       <!-- Customer Security / Password Change Card -->
       <div class="wizard-card" style="max-width:600px; margin:24px auto 0;">
         <h3 style="font-size:1.1rem; color:var(--text-title); font-weight:700; margin-bottom:12px;">Security & Password</h3>
@@ -3563,6 +3576,7 @@ function renderCustomerProfile(container) {
           <button class="btn-secondary" onclick="submitCustomerPasswordChange()">Update Password</button>
         </div>
       </div>
+      `}
     </div>
   `;
   document.getElementById('prof-name').value = user.name || '';

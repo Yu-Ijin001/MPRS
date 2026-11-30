@@ -4,7 +4,7 @@
  * Day-use Private Resort (8:00 AM - 8:00 PM | 12 Hours | ₱5,500)
  */
 
-const MPR_STORAGE_KEY = 'mprbms_app_data_v2';
+const MPR_STORAGE_KEY = 'mprbms_app_data_v3';
 
 const INITIAL_DATA = {
   resort: {
@@ -78,44 +78,7 @@ const INITIAL_DATA = {
   customers: [],
   notifications: [],
   adminAlerts: [],
-  auditHistory: [
-    {
-      id: "HIST-001",
-      timestamp: "2026-10-18 10:24",
-      action: "New Booking",
-      refId: "MPR-2026-1011",
-      actor: "Juan Dela Cruz",
-      details: "Created day-use booking for 2026-10-22 (8AM-8PM). Paid ₱1,000 downpayment via GCash (Ref: 102938475612). Attached National ID.",
-      status: "Confirmed"
-    },
-    {
-      id: "HIST-002",
-      timestamp: "2026-10-18 14:15",
-      action: "Full Payment",
-      refId: "MPR-2026-1012",
-      actor: "Maria Santos",
-      details: "Paid ₱5,500 in full via GCash (Ref: 203948576123) for 2026-10-25 session. Attached Driver's License.",
-      status: "Confirmed"
-    },
-    {
-      id: "HIST-003",
-      timestamp: "2026-10-19 09:30",
-      action: "New Booking",
-      refId: "MPR-2026-1013",
-      actor: "Carlos Mendoza",
-      details: "Submitted downpayment booking for 2026-10-29. ₱1,000 via GCash (Ref: 304958671234). Attached UMID.",
-      status: "Pending"
-    },
-    {
-      id: "HIST-004",
-      timestamp: "2026-10-19 11:00",
-      action: "System Verification",
-      refId: "SYS-AUDIT",
-      actor: "Frances Claire (Admin)",
-      details: "Performed daily pool water filtration cycle & audio system soundcheck.",
-      status: "Completed"
-    }
-  ],
+  auditHistory: [],
   users: [
     {
       id: "admin",
@@ -129,37 +92,7 @@ const INITIAL_DATA = {
       address: "Palmera Spring 4, Caloocan City"
     }
   ],
-  customerChats: [
-    {
-      id: "CHAT-001",
-      userId: "USR-001",
-      customerName: "Juan Dela Cruz",
-      phone: "0917-543-2198",
-      email: "juan.delacruz@gmail.com",
-      status: "replied",
-      unreadAdmin: 0,
-      unreadCustomer: 0,
-      lastUpdated: "2026-10-21 08:30",
-      messages: [
-        {
-          id: "msg_1",
-          sender: "customer",
-          senderName: "Juan Dela Cruz",
-          text: "Hi Admin Frances! Can we bring an additional portable charcoal grill for our barbecue?",
-          time: "08:15 AM",
-          date: "2026-10-21"
-        },
-        {
-          id: "msg_2",
-          sender: "admin",
-          senderName: "Admin Frances Claire",
-          text: "Hello Juan! Yes, absolutely. You are free to bring your own grill. Our kitchen pavilion also has a built-in outdoor grill area and heavy duty stove ready for your family.",
-          time: "08:25 AM",
-          date: "2026-10-21"
-        }
-      ]
-    }
-  ]
+  customerChats: []
 };
 
 function repairLegacyText(value) {

@@ -15,29 +15,8 @@ const GOOGLE_CLIENT_ID = '674774743812-gb9uab3lh95v5o1pvobatad2htcfkfme.apps.goo
 window.GOOGLE_CLIENT_ID = GOOGLE_CLIENT_ID;
 
 // -----------------------------------------------------------------------------
-// 1. Initialize Meta Facebook Official JavaScript SDK (connect.facebook.net)
+// 1. Mobile & Same-Tab OAuth Helpers
 // -----------------------------------------------------------------------------
-function initFacebookSDK() {
-  if (window.FB && typeof window.FB.init === 'function') {
-    try {
-      window.FB.init({
-        appId: META_APP_ID,
-        cookie: true,
-        xfbml: false,
-        version: 'v20.0'
-      });
-      window.__fbInitialized = true;
-      console.log('✅ [Meta SDK] Facebook JavaScript SDK active (App ID: ' + META_APP_ID + ')');
-    } catch (e) {
-      console.warn('[Meta SDK] Facebook initialization notice:', e);
-    }
-  }
-}
-
-window.fbAsyncInit = initFacebookSDK;
-if (typeof window.FB !== 'undefined') {
-  initFacebookSDK();
-}
 
 function isMobileOAuthBrowser() {
   return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '')
@@ -85,6 +64,7 @@ async function startSocialLogin(providerName = 'google') {
   if (btn) {
     btn.disabled = true;
     btn.style.opacity = '0.7';
+    btn.textContent = 'Connecting...';
   }
 
   try {

@@ -2880,9 +2880,15 @@ function renderWizardStep4() {
       <p style="font-size:0.85rem; color:#3b82f6; margin-top:4px;">Scan using your GCash app to pay <strong>${formatPHP(dueAmount)}</strong></p>
 
       <div class="gcash-qr-wrap">
-        ${(MPRStore.get()?.resort?.gcashQrImage)
-          ? `<img src="${MPRStore.get().resort.gcashQrImage}" alt="GCash QR Code" style="width:160px; height:160px; object-fit:contain; border-radius:8px; display:block;" />`
-          : generateQRCodeSVG(`GCASH:09165203311:MICHAEL_RESORT:${dueAmount}`, 146)}
+        ${(() => {
+          const resortCfg = MPRStore.get()?.resort || {};
+          const activeQr = payType === 'full'
+            ? (resortCfg.gcashQrFull || resortCfg.gcashQrImage)
+            : (resortCfg.gcashQrDownpayment || resortCfg.gcashQrImage);
+          return activeQr
+            ? `<img src="${activeQr}" alt="GCash QR Code" style="width:160px; height:160px; object-fit:contain; border-radius:8px; display:block;" />`
+            : generateQRCodeSVG(`GCASH:09165203311:MICHAEL_RESORT:${dueAmount}`, 146);
+        })()}
       </div>
 
       <div style="font-size:0.85rem; color:var(--text-title); font-weight:600;">
@@ -5935,11 +5941,42 @@ function renderAdminFacilities(container) {
 function renderAdminSettings(container) {
   const data = MPRStore.get();
   const res = data.resort || {};
-  window.__pendingAdminGcashQr = res.gcashQrImage || '';
+  window.__pendingAdminGcashQr = {
+    downpayment: res.gcashQrDownpayment || res.gcashQrImage || '',
+    full: res.gcashQrFull || res.gcashQrImage || ''
+  };
 
-  const qrPreviewHtml = window.__pendingAdminGcashQr
-    ? `<img src="${window.__pendingAdminGcashQr}" alt="GCash QR Code" style="width:128px; height:128px; object-fit:contain; border-radius:8px; background:#fff; padding:4px; border:1px solid var(--border-light);" />`
-    : generateQRCodeSVG(`GCASH:09165203311:MICHAEL_RESORT:1000`, 120);
+  const renderQrPreview = (type, amount) => {
+    const val = window.__pendingAdminGcashQr[type];
+    return val
+      ? `<img src="${val}" alt="GCash ${type} QR Code" style="width:128px; height:128px; object-fit:contain; border-radius:8px; background:#fff; padding:4px; border:1px solid var(--border-light);" />`
+      : generateQRCodeSVG(`GCASH:09165203311:MICHAEL_RESORT:${amount}`, 120);
+  };
+
+  const renderQrSlot = (type, label, amount) => {
+    const hasCustom = Boolean(window.__pendingAdminGcashQr[type]);
+    return `
+      <div style="flex:1; min-width:260px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:14px; border:1px dashed var(--border-light); border-radius:12px; background:var(--bg-subtle);">
+        <div id="cfg-gcash-qr-preview-${type}" style="display:flex; align-items:center; justify-content:center; min-width:128px; min-height:128px; background:#fff; border-radius:10px; padding:6px;">
+          ${renderQrPreview(type, amount)}
+        </div>
+        <div style="flex:1; min-width:170px;">
+          <div style="font-size:0.9rem; font-weight:700; color:var(--text-title); margin-bottom:2px;">${label}</div>
+          <div id="cfg-gcash-qr-status-${type}" style="font-size:0.78rem; font-weight:600; color:var(--text-muted); margin-bottom:8px;">
+            ${hasCustom ? 'Custom QR Uploaded (Auto-cropped)' : 'Using Default Generated QR'}
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <label class="btn-outline" style="cursor:pointer; padding:6px 12px; font-size:0.8rem; display:inline-flex; align-items:center; gap:6px;">
+              Upload QR
+              <input type="file" id="cfg-gcash-qr-file-${type}" accept="image/*" style="display:none;" onchange="handleAdminGcashQrUpload(event, '${type}')" />
+            </label>
+            <button type="button" class="btn-outline" style="padding:6px 12px; font-size:0.8rem; color:#b91c1c; border-color:#fecaca;" onclick="resetAdminGcashQr('${type}')">
+              Reset
+            </button>
+          </div>
+        </div>
+      </div>`;
+  };
 
   container.innerHTML = `
     <div class="admin-topbar">
@@ -5992,29 +6029,14 @@ function renderAdminSettings(container) {
             <input type="text" class="form-input" id="cfg-gcash" value="${res.gcashNumber}" />
           </div>
           <div class="form-group col-span-2">
-            <label class="form-label">GCash Payment QR Code (Shown to Guests on Step 3)</label>
-            <div style="display:flex; align-items:center; gap:18px; flex-wrap:wrap; padding:14px; border:1px dashed var(--border-light); border-radius:12px; background:var(--bg-subtle);">
-              <div id="cfg-gcash-qr-preview" style="display:flex; align-items:center; justify-content:center; min-width:128px; min-height:128px; background:#fff; border-radius:10px; padding:6px;">
-                ${qrPreviewHtml}
-              </div>
-              <div style="flex:1; min-width:220px;">
-                <div id="cfg-gcash-qr-status" style="font-size:0.85rem; font-weight:600; color:var(--text-title); margin-bottom:6px;">
-                  ${window.__pendingAdminGcashQr ? 'Custom GCash QR Code Uploaded' : 'Using Default Generated QR Code'}
-                </div>
-                <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:10px;">
-                  Upload your GCash QR image (PNG/JPG). Click <strong>Update Settings</strong> below to apply it for all guest bookings.
-                </p>
-                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                  <label class="btn-outline" style="cursor:pointer; padding:7px 14px; font-size:0.82rem; display:inline-flex; align-items:center; gap:6px;">
-                    Upload New QR
-                    <input type="file" id="cfg-gcash-qr-file" accept="image/*" style="display:none;" onchange="handleAdminGcashQrUpload(event)" />
-                  </label>
-                  <button type="button" class="btn-outline" style="padding:7px 14px; font-size:0.82rem; color:#b91c1c; border-color:#fecaca;" onclick="resetAdminGcashQr()">
-                    Reset to Default QR
-                  </button>
-                </div>
-              </div>
+            <label class="form-label">GCash Payment QR Codes (Shown to Guests on Step 3 — Auto-crops GCash Screenshots)</label>
+            <div style="display:flex; gap:16px; flex-wrap:wrap;">
+              ${renderQrSlot('downpayment', 'Downpayment QR (₱1,000)', 1000)}
+              ${renderQrSlot('full', 'Full Payment QR (₱5,500)', 5500)}
             </div>
+            <p style="font-size:0.78rem; color:var(--text-muted); margin-top:8px;">
+              Upload a GCash QR screenshot for either payment option—the system automatically crops only the QR code. Click <strong>Update Settings</strong> below to save.
+            </p>
           </div>
           <div class="form-group col-span-2">
             <label class="form-label">Resort Address</label>
@@ -7933,7 +7955,99 @@ function submitAdminSettingsPasswordChange() {
   showToast('Admin password successfully updated!', '🔑');
 }
 
-function handleAdminGcashQrUpload(event) {
+function autoCropGcashQrCanvas(img) {
+  const maxScan = 800;
+  const scale = Math.min(1, maxScan / Math.max(img.width || maxScan, img.height || maxScan));
+  const w = Math.max(1, Math.round(img.width * scale));
+  const h = Math.max(1, Math.round(img.height * scale));
+
+  const srcCanvas = document.createElement('canvas');
+  srcCanvas.width = w;
+  srcCanvas.height = h;
+  const sCtx = srcCanvas.getContext('2d');
+  sCtx.fillStyle = '#ffffff';
+  sCtx.fillRect(0, 0, w, h);
+  sCtx.drawImage(img, 0, 0, w, h);
+
+  const imgData = sCtx.getImageData(0, 0, w, h).data;
+  const isQrDark = (idx) => {
+    const r = imgData[idx], g = imgData[idx + 1], b = imgData[idx + 2];
+    return r < 95 && g < 95 && b < 95 && Math.abs(b - r) < 35;
+  };
+
+  // Find horizontal bands of dense dark pixels to isolate the square QR from surrounding text/headers
+  const rowCounts = new Array(h).fill(0);
+  for (let y = 0; y < h; y++) {
+    let cnt = 0;
+    for (let x = 0; x < w; x++) {
+      if (isQrDark((y * w + x) * 4)) cnt++;
+    }
+    rowCounts[y] = cnt;
+  }
+
+  const minRowDark = Math.max(8, Math.round(w * 0.05));
+  const bands = [];
+  let inBand = false, bStart = 0, gap = 0;
+  const maxGap = Math.max(3, Math.round(h * 0.025));
+
+  for (let y = 0; y < h; y++) {
+    if (rowCounts[y] >= minRowDark) {
+      if (!inBand) { inBand = true; bStart = y; }
+      gap = 0;
+    } else if (inBand) {
+      gap++;
+      if (gap > maxGap) {
+        bands.push({ y1: bStart, y2: y - gap });
+        inBand = false;
+      }
+    }
+  }
+  if (inBand) bands.push({ y1: bStart, y2: h - 1 });
+
+  // Pick the tallest band (the QR matrix block)
+  let bestBand = null;
+  for (const b of bands) {
+    if (!bestBand || (b.y2 - b.y1) > (bestBand.y2 - bestBand.y1)) bestBand = b;
+  }
+
+  let cropX = 0, cropY = 0, cropSize = Math.min(w, h);
+  if (bestBand && (bestBand.y2 - bestBand.y1) >= h * 0.12) {
+    let minX = w, maxX = 0;
+    for (let y = bestBand.y1; y <= bestBand.y2; y++) {
+      for (let x = 0; x < w; x++) {
+        if (isQrDark((y * w + x) * 4)) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+        }
+      }
+    }
+    const bw = Math.max(1, maxX - minX + 1);
+    const bh = Math.max(1, bestBand.y2 - bestBand.y1 + 1);
+    const side = Math.max(bw, bh);
+    const pad = Math.round(side * 0.08);
+    const cx = (minX + maxX) / 2;
+    const cy = (bestBand.y1 + bestBand.y2) / 2;
+    cropSize = Math.min(Math.max(w, h), side + pad * 2);
+    cropX = Math.max(0, Math.min(w - cropSize, Math.round(cx - cropSize / 2)));
+    cropY = Math.max(0, Math.min(h - cropSize, Math.round(cy - cropSize / 2)));
+    cropSize = Math.min(cropSize, w - cropX, h - cropY);
+  } else {
+    cropX = Math.round((w - cropSize) / 2);
+    cropY = Math.round((h - cropSize) / 2);
+  }
+
+  const outDim = 360;
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = outDim;
+  outCanvas.height = outDim;
+  const oCtx = outCanvas.getContext('2d');
+  oCtx.fillStyle = '#ffffff';
+  oCtx.fillRect(0, 0, outDim, outDim);
+  oCtx.drawImage(srcCanvas, cropX, cropY, cropSize, cropSize, 0, 0, outDim, outDim);
+  return outCanvas.toDataURL('image/png');
+}
+
+function handleAdminGcashQrUpload(event, type = 'downpayment') {
   const file = event?.target?.files?.[0];
   if (!file) return;
   if (!file.type.startsWith('image/')) {
@@ -7942,14 +8056,17 @@ function handleAdminGcashQrUpload(event) {
   }
 
   const applyQrDataUrl = (dataUrl) => {
-    window.__pendingAdminGcashQr = dataUrl;
-    const preview = document.getElementById('cfg-gcash-qr-preview');
-    const statusEl = document.getElementById('cfg-gcash-qr-status');
+    if (!window.__pendingAdminGcashQr || typeof window.__pendingAdminGcashQr !== 'object') {
+      window.__pendingAdminGcashQr = { downpayment: '', full: '' };
+    }
+    window.__pendingAdminGcashQr[type] = dataUrl;
+    const preview = document.getElementById(`cfg-gcash-qr-preview-${type}`);
+    const statusEl = document.getElementById(`cfg-gcash-qr-status-${type}`);
     if (preview) {
-      preview.innerHTML = `<img src="${dataUrl}" alt="GCash QR Code" style="width:128px; height:128px; object-fit:contain; border-radius:8px; background:#fff; padding:4px; border:1px solid var(--border-light);" />`;
+      preview.innerHTML = `<img src="${dataUrl}" alt="GCash ${type} QR Code" style="width:128px; height:128px; object-fit:contain; border-radius:8px; background:#fff; padding:4px; border:1px solid var(--border-light);" />`;
     }
     if (statusEl) {
-      statusEl.textContent = 'New GCash QR ready — click "Update Settings" to save.';
+      statusEl.textContent = 'QR auto-cropped — click "Update Settings" to save.';
     }
   };
 
@@ -7957,20 +8074,7 @@ function handleAdminGcashQrUpload(event) {
   reader.onload = (e) => {
     const rawUrl = e.target.result;
     const img = new Image();
-    img.onload = () => {
-      const maxDim = 420;
-      const scale = Math.min(1, maxDim / Math.max(img.width || maxDim, img.height || maxDim));
-      const w = Math.max(1, Math.round(img.width * scale));
-      const h = Math.max(1, Math.round(img.height * scale));
-      const canvas = document.createElement('canvas');
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, w, h);
-      ctx.drawImage(img, 0, 0, w, h);
-      applyQrDataUrl(canvas.toDataURL('image/jpeg', 0.85));
-    };
+    img.onload = () => applyQrDataUrl(autoCropGcashQrCanvas(img));
     img.onerror = () => applyQrDataUrl(rawUrl);
     img.src = rawUrl;
   };
@@ -7978,14 +8082,18 @@ function handleAdminGcashQrUpload(event) {
 }
 window.handleAdminGcashQrUpload = handleAdminGcashQrUpload;
 
-function resetAdminGcashQr() {
-  window.__pendingAdminGcashQr = '';
-  const fileInput = document.getElementById('cfg-gcash-qr-file');
+function resetAdminGcashQr(type = 'downpayment') {
+  if (!window.__pendingAdminGcashQr || typeof window.__pendingAdminGcashQr !== 'object') {
+    window.__pendingAdminGcashQr = { downpayment: '', full: '' };
+  }
+  window.__pendingAdminGcashQr[type] = '';
+  const fileInput = document.getElementById(`cfg-gcash-qr-file-${type}`);
   if (fileInput) fileInput.value = '';
-  const preview = document.getElementById('cfg-gcash-qr-preview');
-  const statusEl = document.getElementById('cfg-gcash-qr-status');
+  const preview = document.getElementById(`cfg-gcash-qr-preview-${type}`);
+  const statusEl = document.getElementById(`cfg-gcash-qr-status-${type}`);
+  const amount = type === 'full' ? 5500 : 1000;
   if (preview) {
-    preview.innerHTML = generateQRCodeSVG(`GCASH:09165203311:MICHAEL_RESORT:1000`, 120);
+    preview.innerHTML = generateQRCodeSVG(`GCASH:09165203311:MICHAEL_RESORT:${amount}`, 120);
   }
   if (statusEl) {
     statusEl.textContent = 'Default QR restored — click "Update Settings" to save.';
@@ -7999,17 +8107,23 @@ function saveAdminResortSettings() {
   const hours = document.getElementById('cfg-operating-hours')?.value.trim();
   const gcashNumber = document.getElementById('cfg-gcash')?.value.trim();
   const location = document.getElementById('cfg-address')?.value.trim();
-  const gcashQrImage = typeof window.__pendingAdminGcashQr === 'string'
-    ? window.__pendingAdminGcashQr
-    : (MPRStore.get()?.resort?.gcashQrImage || '');
-
   const data = MPRStore.get();
+  const pendingQr = window.__pendingAdminGcashQr;
+  const gcashQrDownpayment = (pendingQr && typeof pendingQr === 'object')
+    ? (pendingQr.downpayment || '')
+    : (data.resort?.gcashQrDownpayment || data.resort?.gcashQrImage || '');
+  const gcashQrFull = (pendingQr && typeof pendingQr === 'object')
+    ? (pendingQr.full || '')
+    : (data.resort?.gcashQrFull || data.resort?.gcashQrImage || '');
+
   if (!data.resort) data.resort = {};
   if (name) data.resort.name = name;
   if (hours) data.resort.hours = hours;
   if (gcashNumber) data.resort.gcashNumber = gcashNumber;
   if (location) data.resort.location = location;
-  data.resort.gcashQrImage = gcashQrImage;
+  data.resort.gcashQrDownpayment = gcashQrDownpayment;
+  data.resort.gcashQrFull = gcashQrFull;
+  data.resort.gcashQrImage = gcashQrDownpayment || gcashQrFull || '';
 
   MPRStore.save(data);
 
@@ -8019,7 +8133,9 @@ function saveAdminResortSettings() {
       operatingHours: hours,
       gcashNumber: gcashNumber,
       location: location,
-      gcashQrImage: gcashQrImage
+      gcashQrDownpayment: gcashQrDownpayment,
+      gcashQrFull: gcashQrFull,
+      gcashQrImage: data.resort.gcashQrImage
     }).catch(err => console.warn('[TiDB Cloud] Settings sync info:', err));
   }
 

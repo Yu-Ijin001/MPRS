@@ -4301,6 +4301,18 @@ body:has(.auth-modal-overlay.active) #back-to-top-btn {
     font-size: 15px !important;
   }
 
+  .forgot-pw-actions {
+    flex-direction: column-reverse !important;
+    align-items: stretch !important;
+    width: 100%;
+  }
+
+  .forgot-pw-actions .btn-primary,
+  .forgot-pw-actions .btn-secondary {
+    width: 100%;
+    justify-content: center;
+  }
+
   .auth-form-options {
     margin-top: -2px !important;
   }

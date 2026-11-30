@@ -1141,12 +1141,13 @@ function requestPasswordReset() {
   if (msg1) msg1.innerHTML = '';
 }
 
-async function submitForgotPwRequest() {
+async function submitForgotPwRequest(isResend = false) {
   const idInput = document.getElementById('forgot-pw-identity');
   const errEl = document.getElementById('forgot-pw-identity-error');
   const msgEl = document.getElementById('forgot-pw-msg1');
   const btnEl = document.getElementById('btn-send-reset-code');
-  const identity = idInput ? idInput.value.trim() : '';
+  const resendBtn = document.getElementById('btn-resend-reset-code');
+  const identity = (idInput ? idInput.value.trim() : '') || (pendingPasswordReset && pendingPasswordReset.rawIdentity) || '';
 
   if (errEl) errEl.textContent = '';
   if (msgEl) msgEl.innerHTML = '';
@@ -1157,33 +1158,50 @@ async function submitForgotPwRequest() {
     return;
   }
 
-  // Look up user in MPRStore
   const user = MPRStore.findUserByIdentity(identity);
-  if (!user && !identity.includes('@') && identity.length < 3) {
-    if (errEl) errEl.textContent = 'Account not found. Please double-check your username or email.';
-    return;
-  }
+  const lookupIdentity = (user && user.email) ? user.email : identity;
 
   if (btnEl) {
     btnEl.disabled = true;
-    btnEl.textContent = 'Sending...';
+    btnEl.textContent = 'Sending OTP...';
+  }
+  if (resendBtn) {
+    resendBtn.disabled = true;
+    resendBtn.textContent = 'Sending...';
   }
 
   let code = Math.floor(100000 + Math.random() * 900000).toString();
-  let targetEmail = user?.email || (identity.includes('@') ? identity : `${identity}@michaelsresort.com`);
+  let targetEmail = (user && user.email) ? user.email : (identity.includes('@') ? identity : '');
   let emailDispatched = false;
 
-  // Attempt real email dispatch via Spring Boot Backend
+  // 1. Request OTP via auth-service SMTP (also checks TiDB user database)
   if (window.MPRApi && typeof MPRApi.requestPasswordResetCode === 'function') {
     try {
-      const apiRes = await MPRApi.requestPasswordResetCode(identity);
+      const apiRes = await MPRApi.requestPasswordResetCode(lookupIdentity);
       if (apiRes.ok && apiRes.data) {
         if (apiRes.data.code) code = String(apiRes.data.code);
         if (apiRes.data.targetEmail) targetEmail = apiRes.data.targetEmail;
         if (apiRes.data.emailSent) emailDispatched = true;
       }
     } catch (e) {
-      console.warn('[Password Reset] Backend dispatch note:', e);
+      console.warn('[Password Reset] Auth service dispatch note:', e);
+    }
+  }
+
+  // 2. Fallback: dispatch via notification-service SMTP if auth-service did not send and email is valid
+  if (!emailDispatched && targetEmail && targetEmail.includes('@') && window.MPRApi && typeof MPRApi.sendEmail === 'function') {
+    try {
+      const fallbackRes = await MPRApi.sendEmail({
+        toEmail: targetEmail,
+        recipientName: (user && user.name) || 'Guest',
+        subject: "Password Reset Verification Code - Michael's Private Resort",
+        body: `Your 6-digit password reset verification code is: ${code}\n\nThis code expires in 5 minutes. If you did not request a password reset, please ignore this email.`
+      });
+      if (fallbackRes && fallbackRes.ok) {
+        emailDispatched = true;
+      }
+    } catch (e) {
+      console.warn('[Password Reset] Fallback SMTP note:', e);
     }
   }
 
@@ -1191,15 +1209,33 @@ async function submitForgotPwRequest() {
     btnEl.disabled = false;
     btnEl.textContent = 'Send Reset Code ➔';
   }
+  if (resendBtn) {
+    resendBtn.disabled = false;
+    resendBtn.textContent = 'Resend Code';
+  }
+
+  if (!targetEmail || !targetEmail.includes('@')) {
+    if (errEl) errEl.textContent = 'No registered email found for this account. Please enter your registered email address.';
+    return;
+  }
+
+  if (!emailDispatched) {
+    const errTarget = isResend ? document.getElementById('forgot-pw-msg2') : msgEl;
+    if (errTarget) {
+      errTarget.innerHTML = `<span style="color:#dc2626;">Could not send OTP via SMTP to <strong>${targetEmail}</strong>. Please check your internet connection or try again in a few seconds.</span>`;
+    }
+    return;
+  }
 
   pendingPasswordReset = {
-    identity: user?.email || identity,
+    identity: targetEmail,
+    rawIdentity: identity,
     code,
     user,
     timestamp: Date.now()
   };
 
-  // Switch to Step 2
+  // Switch to Step 2 (user must enter the 6-digit OTP received via SMTP email)
   const step1 = document.getElementById('forgot-pw-step1-form');
   const step2 = document.getElementById('forgot-pw-step2-form');
   if (step1) step1.style.display = 'none';
@@ -1213,23 +1249,24 @@ async function submitForgotPwRequest() {
   const otpInput = document.getElementById('forgot-pw-otp');
   const newPwInput = document.getElementById('forgot-pw-new');
   const confirmPwInput = document.getElementById('forgot-pw-confirm');
-  if (otpInput) otpInput.value = code; // Auto-filled for testing / prompt convenience
-  if (newPwInput) newPwInput.value = '';
-  if (confirmPwInput) confirmPwInput.value = '';
+  if (otpInput) otpInput.value = '';
+  if (!isResend) {
+    if (newPwInput) newPwInput.value = '';
+    if (confirmPwInput) confirmPwInput.value = '';
+  }
 
   const msg2 = document.getElementById('forgot-pw-msg2');
   if (msg2) {
-    const emailNotice = emailDispatched
-      ? `📩 An OTP reset code has been sent directly to your email inbox (<strong>${targetEmail}</strong>).`
-      : `Sent to registered account. Code prefilled below for quick demonstration.`;
-    msg2.innerHTML = `<div style="background:rgba(16, 185, 129, 0.1); border:1px solid #10b981; border-radius:6px; padding:8px 12px; margin-bottom:10px; color:#065f46; font-size:0.82rem;">
-      <span style="font-weight:700;">✓ Verification Code Generated:</span>
-      <span style="font-size:1rem; font-weight:800; letter-spacing:2px; margin-left:6px; color:#047857;">${code}</span>
-      <div style="font-size:0.75rem; color:#475569; margin-top:2px;">${emailNotice}</div>
+    msg2.innerHTML = `<div style="background:rgba(16, 185, 129, 0.1); border:1px solid #10b981; border-radius:6px; padding:8px 12px; color:#065f46; font-size:0.82rem;">
+      📩 A 6-digit verification code has been sent via SMTP to <strong>${targetEmail}</strong>. Please check your inbox (and spam folder).
     </div>`;
   }
 
-  if (newPwInput) setTimeout(() => newPwInput.focus(), 150);
+  if (otpInput) setTimeout(() => otpInput.focus(), 150);
+}
+
+function resendForgotPwCode() {
+  submitForgotPwRequest(true);
 }
 
 function backToForgotStep1() {
@@ -1258,13 +1295,13 @@ async function submitForgotPwConfirm() {
   const newPassword = newPwInput ? newPwInput.value : '';
   const confirmPassword = confirmPwInput ? confirmPwInput.value : '';
 
-  if (!pendingPasswordReset) {
-    if (msg2) msg2.innerHTML = '<span style="color:#ef4444;">Session expired. Please request a new reset code.</span>';
+  if (!pendingPasswordReset || (Date.now() - pendingPasswordReset.timestamp > 5 * 60 * 1000)) {
+    if (msg2) msg2.innerHTML = '<span style="color:#ef4444;">Verification code expired. Please click Resend Code or request a new one.</span>';
     return;
   }
 
   if (!enteredOtp || enteredOtp !== pendingPasswordReset.code) {
-    if (otpErr) otpErr.textContent = 'Invalid verification code. Please check the code provided.';
+    if (otpErr) otpErr.textContent = 'Invalid verification code. Please check the 6-digit code sent to your email.';
     if (otpInput) otpInput.focus();
     return;
   }
@@ -1291,11 +1328,15 @@ async function submitForgotPwConfirm() {
     const result = MPRStore.resetPassword(pendingPasswordReset.identity, newPassword);
 
     // Also call backend API to update TiDB Cloud database
+    let apiResetRes = null;
     if (window.MPRApi && typeof MPRApi.resetPassword === 'function') {
-      await MPRApi.resetPassword(pendingPasswordReset.identity, newPassword).catch(e => console.warn('[TiDB Cloud] Reset PW sync info:', e));
+      apiResetRes = await MPRApi.resetPassword(pendingPasswordReset.identity, newPassword).catch(e => {
+        console.warn('[TiDB Cloud] Reset PW sync info:', e);
+        return null;
+      });
     }
 
-    if (result.success || result.user) {
+    if (result.success || result.user || (apiResetRes && apiResetRes.ok)) {
       const user = result.user || pendingPasswordReset.user;
       if (user) {
         MPRStore.setCurrentUser(user, true);

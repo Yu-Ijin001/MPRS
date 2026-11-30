@@ -1070,37 +1070,44 @@
       </div>
 
       <!-- Step 1: Request Code -->
-      <form id="forgot-pw-step1-form" onsubmit="event.preventDefault(); submitForgotPwRequest();">
-        <div class="form-group" style="margin-bottom:14px;">
+      <form id="forgot-pw-step1-form" class="auth-form" onsubmit="event.preventDefault(); submitForgotPwRequest();">
+        <div class="form-group">
           <label class="form-label" for="forgot-pw-identity">Username or registered email *</label>
           <input class="form-input" id="forgot-pw-identity" type="text" placeholder="e.g. guest@example.com" required
             autocomplete="username">
           <span class="auth-field-error" id="forgot-pw-identity-error"
             style="color:#ef4444; font-size:0.8rem; margin-top:4px; display:block;"></span>
         </div>
-        <div id="forgot-pw-msg1" style="font-size:0.84rem; min-height:18px; margin-bottom:12px;"></div>
-        <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <div id="forgot-pw-msg1" style="font-size:0.84rem; min-height:18px;"></div>
+        <div class="forgot-pw-actions" style="display:flex; gap:10px; justify-content:flex-end;">
           <button type="button" class="btn-secondary" onclick="closeModal('modal-forgot-password')">Cancel</button>
           <button type="submit" class="btn-primary" id="btn-send-reset-code">Send Reset Code ➔</button>
         </div>
       </form>
 
       <!-- Step 2: Enter Code & New Password -->
-      <form id="forgot-pw-step2-form" style="display:none;" onsubmit="event.preventDefault(); submitForgotPwConfirm();">
+      <form id="forgot-pw-step2-form" class="auth-form" style="display:none;" onsubmit="event.preventDefault(); submitForgotPwConfirm();">
         <div
-          style="background:var(--bg-subtle, #f8fafc); border:1px solid var(--border-light, #e2e8f0); border-radius:8px; padding:10px 14px; margin-bottom:14px; font-size:0.82rem; color:var(--text-body, #334155);">
+          style="background:var(--bg-subtle, #f8fafc); border:1px solid var(--border-light, #e2e8f0); border-radius:8px; padding:10px 14px; font-size:0.82rem; color:var(--text-body, #334155); word-break:break-word;">
           Security code sent to: <strong id="forgot-pw-target-display" style="color:var(--primary, #0f766e);"></strong>
         </div>
 
-        <div class="form-group" style="margin-bottom:14px;">
-          <label class="form-label" for="forgot-pw-otp">6-Digit Verification Code *</label>
+        <div class="form-group">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <label class="form-label" for="forgot-pw-otp" style="margin:0;">6-Digit Verification Code *</label>
+            <button type="button" id="btn-resend-reset-code" onclick="resendForgotPwCode()"
+              style="background:none; border:none; padding:0; color:var(--primary, #0f766e); font-size:0.78rem; font-weight:600; cursor:pointer; text-decoration:underline;">
+              Resend Code
+            </button>
+          </div>
           <input class="form-input" id="forgot-pw-otp" type="text" maxlength="6" inputmode="numeric"
-            placeholder="Enter 6-digit code" required style="font-size:1.15rem; letter-spacing:3px; text-align:center;">
+            autocomplete="one-time-code" placeholder="Enter 6-digit code" required
+            style="font-size:1.15rem; letter-spacing:3px; text-align:center;">
           <span class="auth-field-error" id="forgot-pw-otp-error"
             style="color:#ef4444; font-size:0.8rem; margin-top:4px; display:block;"></span>
         </div>
 
-        <div class="form-group" style="margin-bottom:14px;">
+        <div class="form-group">
           <label class="form-label" for="forgot-pw-new">New Password (Min. 6 characters) *</label>
           <div class="auth-password-wrap">
             <input class="form-input" id="forgot-pw-new" type="password" minlength="6"
@@ -1112,7 +1119,7 @@
             style="color:#ef4444; font-size:0.8rem; margin-top:4px; display:block;"></span>
         </div>
 
-        <div class="form-group" style="margin-bottom:14px;">
+        <div class="form-group">
           <label class="form-label" for="forgot-pw-confirm">Confirm New Password *</label>
           <div class="auth-password-wrap">
             <input class="form-input" id="forgot-pw-confirm" type="password" minlength="6"
@@ -1124,11 +1131,10 @@
             style="color:#ef4444; font-size:0.8rem; margin-top:4px; display:block;"></span>
         </div>
 
-        <div id="forgot-pw-msg2" style="font-size:0.84rem; min-height:18px; margin-bottom:12px;"></div>
+        <div id="forgot-pw-msg2" style="font-size:0.84rem; min-height:18px;"></div>
 
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <button type="button" class="btn-secondary" onclick="backToForgotStep1()"
-            style="font-size:0.8rem; padding:6px 12px;">Back</button>
+        <div class="forgot-pw-actions" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+          <button type="button" class="btn-secondary" onclick="backToForgotStep1()">Back</button>
           <button type="submit" class="btn-primary" id="btn-confirm-reset-pw">Reset Password &amp; Login</button>
         </div>
       </form>

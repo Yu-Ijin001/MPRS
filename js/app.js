@@ -4435,11 +4435,23 @@ function executeReservationActionConfirmed() {
   pendingReservationAction = null;
   closeModal('modal-confirm-reservation-action');
 
-  const reservation = MPRStore.get().reservations.find(item => item.id === id);
-  if (!reservation) return;
-
   const contentArea = document.getElementById('admin-content-area');
   const prevScroll = contentArea ? contentArea.scrollTop : 0;
+
+  if (action === 'audit_status_change') {
+    const result = MPRStore.updateAuditHistoryStatus(id, newStatus);
+    if (result.success) {
+      showToast(`Audit status updated to "${newStatus}"!`, '✅');
+    } else {
+      showToast(result.message || 'Failed to update status', '⚠️');
+    }
+    renderAdminView();
+    if (contentArea) contentArea.scrollTop = prevScroll;
+    return;
+  }
+
+  const reservation = MPRStore.get().reservations.find(item => item.id === id);
+  if (!reservation) return;
 
   if (action === 'review_request') {
     const result = MPRStore.reviewReservationRequest(id, decision);
@@ -6056,15 +6068,51 @@ function filterAdminHistorySearch(val) {
 
 function adminChangeAuditStatus(historyId, newStatus, selectEl) {
   if (!requireAdminAuthentication()) return;
-  const result = MPRStore.updateAuditHistoryStatus(historyId, newStatus);
-  if (result.success) {
-    if (selectEl) {
-      selectEl.className = `audit-status-select badge badge-${newStatus.toLowerCase()}`;
-    }
-    showToast(`Audit status updated to "${newStatus}"!`, '✅');
-  } else {
-    showToast(result.message || 'Failed to update status', '⚠️');
+  const item = (MPRStore.get().auditHistory || []).find(h => h.id === historyId);
+  if (!item) {
+    showToast('Audit record not found.', '⚠️');
+    return;
   }
+
+  // Revert dropdown visually until administrator confirms the audit status change
+  if (selectEl) {
+    selectEl.value = item.status || 'Confirmed';
+    selectEl.className = `audit-status-select badge badge-${(item.status || 'confirmed').toLowerCase()}`;
+  }
+  if (newStatus === item.status) return;
+
+  pendingReservationAction = { id: historyId, action: 'audit_status_change', newStatus };
+  const icon = document.getElementById('res-action-modal-icon');
+  const title = document.getElementById('res-action-modal-title');
+  const body = document.getElementById('res-action-modal-body');
+  const execBtn = document.getElementById('btn-execute-reservation-action');
+  const isDanger = newStatus === 'Cancelled' || newStatus === 'Flagged';
+
+  if (icon) {
+    icon.style.background = isDanger ? '#fee2e2' : '#e8f5ec';
+    icon.style.color = isDanger ? '#dc2626' : '#16a34a';
+    icon.innerHTML = isDanger
+      ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>'
+      : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+  }
+  if (title) title.textContent = 'Confirm Audit Status Change';
+  if (execBtn) {
+    execBtn.textContent = `Yes, Change to ${newStatus}`;
+    execBtn.style.background = isDanger ? '#dc2626' : '#16a34a';
+    execBtn.style.borderColor = isDanger ? '#dc2626' : '#16a34a';
+  }
+  if (body) {
+    body.innerHTML = `
+      <div style="background:var(--bg-subtle, #f8faf9); border:1px solid var(--border-light, #e2e8e4); border-radius:10px; padding:14px; margin-bottom:14px; font-size:0.85rem;">
+        <div><strong>Action / Event:</strong> ${item.action || 'Audit Entry'}</div>
+        <div><strong>Reference ID:</strong> ${item.refId || item.id}</div>
+        <div><strong>Actor:</strong> ${item.actor || 'Admin'}</div>
+        <div><strong>Current Status:</strong> ${item.status || 'Confirmed'} → <strong>New Status:</strong> ${newStatus}</div>
+      </div>
+      <p style="margin:0; font-size:0.84rem; color:var(--text-body);">Are you sure you want to change this audit history record's status to <strong>${newStatus}</strong>?</p>
+    `;
+  }
+  openModal('modal-confirm-reservation-action');
 }
 
 function openAuditNoteModal(historyId) {

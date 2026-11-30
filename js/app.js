@@ -5217,9 +5217,60 @@ function executeCollectPaymentConfirmed() {
 }
 
 // Admin Receipts Log
+function buildAdminReceiptRowsHtml(list, query) {
+  const q = String(query || '').trim().toLowerCase();
+  const filtered = q
+    ? list.filter(r => {
+        const rcptNo = (r.receiptId || ('RCPT-' + (r.id || '').replace('MPR-', ''))).toLowerCase();
+        return rcptNo.includes(q) ||
+          String(r.id || '').toLowerCase().includes(q) ||
+          String(r.customerName || '').toLowerCase().includes(q);
+      })
+    : list;
+
+  if (filtered.length === 0) {
+    return {
+      count: 0,
+      html: `<tr><td colspan="7" style="text-align:center; padding:24px; color:var(--text-muted);">No matching receipts found.</td></tr>`
+    };
+  }
+
+  return {
+    count: filtered.length,
+    html: filtered.map(r => `
+      <tr>
+        <td><strong>${r.receiptId || ('RCPT-' + (r.id || '').replace('MPR-', ''))}</strong></td>
+        <td>${r.id}</td>
+        <td>${r.customerName}</td>
+        <td>${r.date}</td>
+        <td style="font-weight:700; color:#1d6e3c;">${formatPHP(r.amountPaid)}</td>
+        <td>${r.createdAt}</td>
+        <td>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-secondary" style="padding:4px 9px; font-size:0.75rem;" onclick="viewDigitalReceipt('${r.id}')" title="View Digital Receipt">View</button>
+            <button class="btn-primary" style="padding:4px 9px; font-size:0.75rem;" onclick="downloadDigitalReceipt('${r.id}')" title="Download Official Receipt">Download</button>
+          </div>
+        </td>
+      </tr>
+    `).join('')
+  };
+}
+
+function filterAdminReceipts(val) {
+  AppState.adminReceiptSearch = val;
+  const list = MPRStore.get().reservations || [];
+  const result = buildAdminReceiptRowsHtml(list, val);
+  const tbody = document.getElementById('admin-receipts-tbody');
+  const countEl = document.getElementById('admin-receipts-count');
+  if (tbody) tbody.innerHTML = result.html;
+  if (countEl) countEl.innerHTML = `Showing <strong>${result.count}</strong> of ${list.length} receipts`;
+}
+
 function renderAdminReceipts(container) {
   const data = MPRStore.get();
-  const list = data.reservations;
+  const list = data.reservations || [];
+  const searchVal = AppState.adminReceiptSearch || '';
+  const initial = buildAdminReceiptRowsHtml(list, searchVal);
 
   container.innerHTML = `
     <div class="admin-topbar">
@@ -5230,6 +5281,14 @@ function renderAdminReceipts(container) {
     </div>
 
     <div class="admin-card">
+      <div class="admin-card-head">
+        <div class="admin-search-bar" style="max-width:340px; width:100%;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" placeholder="Search receipt no., ref, or customer..." value="${searchVal.replace(/"/g, '&quot;')}" oninput="filterAdminReceipts(this.value)" />
+        </div>
+        <div id="admin-receipts-count" style="font-size:0.82rem; color:var(--text-muted);">Showing <strong>${initial.count}</strong> of ${list.length} receipts</div>
+      </div>
+
       <div class="admin-table-wrap">
         <table class="admin-table">
           <thead>
@@ -5243,23 +5302,8 @@ function renderAdminReceipts(container) {
               <th>Action</th>
             </tr>
           </thead>
-          <tbody>
-            ${list.map(r => `
-              <tr>
-                <td><strong>${r.receiptId || ('RCPT-' + (r.id || '').replace('MPR-', ''))}</strong></td>
-                <td>${r.id}</td>
-                <td>${r.customerName}</td>
-                <td>${r.date}</td>
-                <td style="font-weight:700; color:#1d6e3c;">${formatPHP(r.amountPaid)}</td>
-                <td>${r.createdAt}</td>
-                <td>
-                  <div style="display:flex; gap:6px;">
-                    <button class="btn-secondary" style="padding:4px 9px; font-size:0.75rem;" onclick="viewDigitalReceipt('${r.id}')" title="View Digital Receipt">View</button>
-                    <button class="btn-primary" style="padding:4px 9px; font-size:0.75rem;" onclick="downloadDigitalReceipt('${r.id}')" title="Download Official Receipt">Download</button>
-                  </div>
-                </td>
-              </tr>
-            `).join('')}
+          <tbody id="admin-receipts-tbody">
+            ${initial.html}
           </tbody>
         </table>
       </div>

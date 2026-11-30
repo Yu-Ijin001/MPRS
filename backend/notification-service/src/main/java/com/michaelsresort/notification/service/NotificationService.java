@@ -471,14 +471,14 @@ public class NotificationService {
     private String buildResortAutoReply(String incomingMessage) {
         String lower = incomingMessage != null ? incomingMessage.toLowerCase() : "";
         if (lower.contains("rate") || lower.contains("price") || lower.contains("how much") || lower.contains("magkano")) {
-            return "MICHAEL'S PRIVATE RESORT: Day Use & Overnight packages start at P5,500. View full rates & book online via our booking portal or wait for our staff to assist you shortly.";
+            return "MICHAEL'S PRIVATE RESORT — Inquiry Response\n\nThank you for reaching out. Our 12-Hour Exclusive Day-Use package (8:00 AM - 8:00 PM) is PHP 5,500 with a PHP 1,500 downpayment. Please visit our booking portal to view availability or wait for our staff to assist you shortly.";
         }
         if (lower.contains("address") || lower.contains("location") || lower.contains("where") || lower.contains("saan")) {
-            return "MICHAEL'S PRIVATE RESORT: Located in Antipolo, Rizal. Check your booking confirmation for exact pin & check-in instructions, or reply with your inquiry.";
+            return "MICHAEL'S PRIVATE RESORT — Location Details\n\nWe are located at Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City. Please refer to your booking confirmation SMS for check-in details, or reply with your inquiry.";
         }
         if (lower.contains("book") || lower.contains("reserve") || lower.contains("avail")) {
-            return "MICHAEL'S PRIVATE RESORT: Thank you for your interest! You can reserve your preferred date directly on our booking portal. Our team will also reply to assist you shortly.";
+            return "MICHAEL'S PRIVATE RESORT — Reservation Assistance\n\nThank you for your interest. You may reserve your preferred date directly through our online booking portal. A member of our team will also assist you shortly.";
         }
-        return "MICHAEL'S PRIVATE RESORT: Thank you for your message! We have received your inquiry and our resort staff will get back to you shortly.";
+        return "MICHAEL'S PRIVATE RESORT — Thank You\n\nWe have received your message. Our resort reservations team will review your inquiry and respond shortly. For urgent assistance, please call (0916) 520 3311.";
     }
 }

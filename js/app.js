@@ -2324,7 +2324,7 @@ function renderWizardStep2() {
 
   // Silently wake up Render backend/notification-service while guest fills out Step 2
   if (window.MPRApi && MPRApi.BASE_URL && typeof fetch === 'function') {
-    fetch(`${MPRApi.BASE_URL}/notifications/sms`, { method: 'GET' }).catch(() => {});
+    fetch(`${MPRApi.BASE_URL}/notifications/sms`, { method: 'GET' }).catch(() => { });
   }
 
   return `
@@ -2989,18 +2989,18 @@ function renderWizardStep4() {
 
       <div class="gcash-qr-wrap">
         ${(() => {
-          const resortCfg = MPRStore.get()?.resort || {};
-          const activeQr = payType === 'full'
-            ? (resortCfg.gcashQrFull || resortCfg.gcashQrImage)
-            : (resortCfg.gcashQrDownpayment || resortCfg.gcashQrImage);
-          return activeQr
-            ? `<img src="${activeQr}" alt="GCash QR Code" style="width:160px; height:160px; object-fit:contain; border-radius:8px; display:block;" />`
-            : generateQRCodeSVG(`GCASH:09165203311:MICHAEL_RESORT:${dueAmount}`, 146);
-        })()}
+      const resortCfg = MPRStore.get()?.resort || {};
+      const activeQr = payType === 'full'
+        ? (resortCfg.gcashQrFull || resortCfg.gcashQrImage)
+        : (resortCfg.gcashQrDownpayment || resortCfg.gcashQrImage);
+      return activeQr
+        ? `<img src="${activeQr}" alt="GCash QR Code" style="width:160px; height:160px; object-fit:contain; border-radius:8px; display:block;" />`
+        : generateQRCodeSVG(`GCASH:09165203311:MICHAEL_RESORT:${dueAmount}`, 146);
+    })()}
       </div>
 
       <div style="font-size:0.85rem; color:var(--text-title); font-weight:600;">
-        ${String(MPRStore.get()?.resort?.name || "Michael's Private Resort").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))} • GCash: ${String(MPRStore.get()?.resort?.gcashNumber || '(0916) 520 3311 (FR****S CL***E E.)').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+        ${String(MPRStore.get()?.resort?.name || "Michael's Private Resort").replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))} • GCash: ${String(MPRStore.get()?.resort?.gcashNumber || '(0916) 520 3311 (FR****S CL***E E.)').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}
       </div>
       <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">
         After sending via GCash, please enter your transaction reference number and attach screenshot proof below.
@@ -5221,11 +5221,11 @@ function buildAdminReceiptRowsHtml(list, query) {
   const q = String(query || '').trim().toLowerCase();
   const filtered = q
     ? list.filter(r => {
-        const rcptNo = (r.receiptId || ('RCPT-' + (r.id || '').replace('MPR-', ''))).toLowerCase();
-        return rcptNo.includes(q) ||
-          String(r.id || '').toLowerCase().includes(q) ||
-          String(r.customerName || '').toLowerCase().includes(q);
-      })
+      const rcptNo = (r.receiptId || ('RCPT-' + (r.id || '').replace('MPR-', ''))).toLowerCase();
+      return rcptNo.includes(q) ||
+        String(r.id || '').toLowerCase().includes(q) ||
+        String(r.customerName || '').toLowerCase().includes(q);
+    })
     : list;
 
   if (filtered.length === 0) {
@@ -5246,8 +5246,9 @@ function buildAdminReceiptRowsHtml(list, query) {
         <td style="font-weight:700; color:#1d6e3c;">${formatPHP(r.amountPaid)}</td>
         <td>${r.createdAt}</td>
         <td>
-          <div style="display:flex; gap:6px;">
+          <div style="display:flex; gap:6px; flex-wrap:nowrap;">
             <button class="btn-secondary" style="padding:4px 9px; font-size:0.75rem;" onclick="viewDigitalReceipt('${r.id}')" title="View Digital Receipt">View</button>
+            <button class="btn-secondary" style="padding:4px 9px; font-size:0.75rem;" onclick="openCustomerProofsModal('${r.id}')" title="View GCash Proof &amp; Valid ID">Proofs</button>
             <button class="btn-primary" style="padding:4px 9px; font-size:0.75rem;" onclick="downloadDigitalReceipt('${r.id}')" title="Download Official Receipt">Download</button>
           </div>
         </td>
@@ -7122,10 +7123,10 @@ function adminReviewCustomerRequest(id, decision) {
       </div>
       <p style="margin:0; font-size:0.84rem; color:var(--text-body);">
         ${isApprove
-          ? (isResched
-              ? `Are you sure you want to reschedule this booking to <strong>${formatDateDisplay(reservation.requestedDate)}</strong> and notify the customer via SMS?`
-              : `Are you sure you want to approve this cancellation, refund any paid amount, and notify the customer via SMS?`)
-          : `Are you sure you want to cancel the user's ${isResched ? 'reschedule' : 'cancellation'} request? The booking will remain active on <strong>${formatDateDisplay(reservation.date)}</strong> and the customer will be notified via SMS.`}
+        ? (isResched
+          ? `Are you sure you want to reschedule this booking to <strong>${formatDateDisplay(reservation.requestedDate)}</strong> and notify the customer via SMS?`
+          : `Are you sure you want to approve this cancellation, refund any paid amount, and notify the customer via SMS?`)
+        : `Are you sure you want to cancel the user's ${isResched ? 'reschedule' : 'cancellation'} request? The booking will remain active on <strong>${formatDateDisplay(reservation.date)}</strong> and the customer will be notified via SMS.`}
       </p>
     `;
   }

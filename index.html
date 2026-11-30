@@ -391,8 +391,11 @@
         <button class="modal-close-btn" onclick="closeModal('modal-receipt')">✕</button>
       </div>
       <div class="modal-body" id="receipt-modal-content"></div>
-      <div class="modal-footer">
+      <div class="modal-footer" style="flex-wrap:wrap; gap:8px;">
         <button class="btn-secondary" onclick="closeModal('modal-receipt')">Close</button>
+        <button class="btn-secondary" onclick="if(currentViewingReceiptResId){closeModal('modal-receipt'); openCustomerProofsModal(currentViewingReceiptResId);}">
+          View Proofs
+        </button>
         <button class="btn-primary" id="receipt-download-btn" onclick="downloadCurrentReceipt()">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />

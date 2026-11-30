@@ -1967,11 +1967,42 @@ function startInclusionsAutoRotate() {
       const pool = candidates.length ? candidates : fac.angles;
       const picked = pool[Math.floor(Math.random() * pool.length)];
       if (!picked || !picked.src) return;
-      img.style.opacity = '0.25';
-      setTimeout(() => {
-        img.setAttribute('src', picked.src);
-        img.style.opacity = '1';
-      }, 180);
+
+      // Preload next angle before cross-fading so there is zero flash or loading pop
+      const preloader = new Image();
+      preloader.onload = () => {
+        const wrap = img.parentElement;
+        if (!wrap) return;
+        if (getComputedStyle(wrap).position === 'static') {
+          wrap.style.position = 'relative';
+        }
+        const nextImg = img.cloneNode(true);
+        nextImg.setAttribute('src', picked.src);
+        nextImg.style.position = 'absolute';
+        nextImg.style.inset = '0';
+        nextImg.style.width = '100%';
+        nextImg.style.height = '100%';
+        nextImg.style.objectFit = 'cover';
+        nextImg.style.opacity = '0';
+        nextImg.style.transition = 'opacity 0.85s ease-in-out';
+        nextImg.style.pointerEvents = 'none';
+        wrap.appendChild(nextImg);
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            nextImg.style.opacity = '1';
+          });
+        });
+
+        setTimeout(() => {
+          img.setAttribute('src', picked.src);
+          img.style.opacity = '1';
+          if (nextImg.parentNode === wrap) {
+            wrap.removeChild(nextImg);
+          }
+        }, 900);
+      };
+      preloader.src = picked.src;
     });
   }, 10000);
 }

@@ -43,10 +43,10 @@ public class Reservation {
     private Double totalAmount = 5500.0;
 
     @Column(name = "amount_paid", nullable = false)
-    private Double amountPaid = 1000.0;
+    private Double amountPaid = 1500.0;
 
     @Column(name = "balance", nullable = false)
-    private Double balance = 4500.0;
+    private Double balance = 4000.0;
 
     @Column(name = "payment_type", nullable = false)
     private String paymentType = "downpayment"; // 'downpayment' or 'full'

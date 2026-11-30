@@ -89,7 +89,7 @@ public class OperationsService {
             settingRepository.save(new ResortSetting("hours", "8:00 AM – 8:00 PM"));
             settingRepository.save(new ResortSetting("durationHours", "12"));
             settingRepository.save(new ResortSetting("rate", "5500"));
-            settingRepository.save(new ResortSetting("downpayment", "1000"));
+            settingRepository.save(new ResortSetting("downpayment", "1500"));
             settingRepository.save(new ResortSetting("capacity", "Up to 30 Guests"));
             settingRepository.save(new ResortSetting("location", "Purok 3, Barangay San Jose, Antipolo, Rizal"));
             settingRepository.save(new ResortSetting("contactPhone", "(0916) 520 3311"));

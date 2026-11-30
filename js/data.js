@@ -14,7 +14,7 @@ const INITIAL_DATA = {
     hours: "8:00 AM – 8:00 PM",
     durationHours: 12,
     rate: 5500,
-    downpayment: 1000,
+    downpayment: 1500,
     capacity: "Up to 30 Guests",
     location: "Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City",
     contactPhone: "(0916) 520 3311",
@@ -1286,7 +1286,7 @@ const MPRStore = {
     resObj.totalAmount = Number(resObj.totalAmount) || 5500;
 
     const isFull = resObj.paymentType === 'full' || resObj.paymentStatus === 'Paid' || Number(resObj.amountPaid) >= resObj.totalAmount;
-    resObj.amountPaid = Number(resObj.amountPaid) || (isFull ? resObj.totalAmount : 1000);
+    resObj.amountPaid = isFull ? resObj.totalAmount : 1500;
     resObj.balance = resObj.balance != null ? Number(resObj.balance) : Math.max(0, resObj.totalAmount - resObj.amountPaid);
     resObj.balanceRemaining = resObj.balance;
     resObj.paymentType = isFull ? 'full' : 'downpayment';
@@ -2363,7 +2363,7 @@ const MPRStore = {
           paymentRef: `PAY-RESTORED-${Date.now()}`,
           bookingRef: payload.id,
           customerName: payload.customerName,
-          amount: payload.amountPaid || 1000,
+          amount: payload.amountPaid || 1500,
           paymentType: payload.paymentType || 'downpayment',
           paymentMethod: payload.paymentMethod || 'GCash',
           transactionReference: payload.gcashRefNumber || `RESTORED-${payload.id}`,

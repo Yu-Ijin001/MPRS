@@ -19,7 +19,7 @@ const AppState = {
       email: '',
       guests: 15,
       notes: '',
-      paymentType: 'downpayment', // 'downpayment' (₱1,000) or 'full' (₱5,500)
+      paymentType: 'downpayment', // 'downpayment' (₱1,500) or 'full' (₱5,500)
       paymentMethod: 'GCash',
       createdReservation: null
     };
@@ -1634,7 +1634,7 @@ function renderCustomerHome(container) {
             <line x1="4" y1="7" x2="15" y2="7"/>
             <line x1="4" y1="11" x2="15" y2="11"/>
           </svg>
-          <span><strong>₱1,000 downpayment</strong> via GCash</span>
+          <span><strong>₱1,500 downpayment</strong> via GCash</span>
         </div>
       </div>
     </div>
@@ -2914,8 +2914,8 @@ function renderWizardStep3() {
 function renderWizardStep4() {
   const bw = AppState.bookingWizard;
   const payType = bw.paymentType;
-  const dueAmount = payType === 'downpayment' ? 1000 : 5500;
-  const balanceAmount = payType === 'downpayment' ? 4500 : 0;
+  const dueAmount = payType === 'downpayment' ? 1500 : 5500;
+  const balanceAmount = payType === 'downpayment' ? 4000 : 0;
 
   return `
     <div class="wizard-header">
@@ -2926,9 +2926,9 @@ function renderWizardStep4() {
     <div class="pay-options-grid">
       <div class="pay-radio-card ${payType === 'downpayment' ? 'active' : ''}" onclick="selectPaymentType('downpayment')">
         <input type="radio" name="payTypeRadio" ${payType === 'downpayment' ? 'checked' : ''} />
-        <div class="pay-card-title">₱1,000 Downpayment</div>
-        <div class="pay-card-sub">Secure your reserved date now. Pay remaining ₱4,500 balance upon arrival check-in.</div>
-        <div class="pay-amount-highlight">₱1,000 Due Now</div>
+        <div class="pay-card-title">₱1,500 Downpayment</div>
+        <div class="pay-card-sub">Secure your reserved date now. Pay remaining ₱4,000 balance upon arrival check-in.</div>
+        <div class="pay-amount-highlight">₱1,500 Due Now</div>
       </div>
 
       <div class="pay-radio-card ${payType === 'full' ? 'active' : ''}" onclick="selectPaymentType('full')">
@@ -3066,7 +3066,7 @@ function renderWizardStep4() {
         Back
       </button>
       <button class="btn-primary" onclick="initiateBookingConfirmation()">
-        Confirm Payment (${payType === 'downpayment' ? '₱1,000 Downpayment' : '₱5,500 Full Payment'})
+        Confirm Payment (${payType === 'downpayment' ? '₱1,500 Downpayment' : '₱5,500 Full Payment'})
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
       </button>
     </div>
@@ -3166,8 +3166,8 @@ function initiateBookingConfirmation() {
 
   // Double Confirmation Modal Display
   const isFull = bw.paymentType === 'full';
-  const amountPaid = isFull ? 5500 : 1000;
-  const balance = isFull ? 0 : 4500;
+  const amountPaid = isFull ? 5500 : 1500;
+  const balance = isFull ? 0 : 4000;
 
   const confirmModalContent = document.getElementById('double-confirm-content');
   if (confirmModalContent) {
@@ -3199,7 +3199,7 @@ function initiateBookingConfirmation() {
         </div>
         <div class="summary-row">
           <span class="summary-label">Payment Mode:</span>
-          <strong style="color:#1d6e3c;">${isFull ? 'Full ₱5,500 Payment' : '₱1,000 Security Downpayment'}</strong>
+          <strong style="color:#1d6e3c;">${isFull ? 'Full ₱5,500 Payment' : '₱1,500 Security Downpayment'}</strong>
         </div>
         <div class="summary-row">
           <span class="summary-label">Check-in Balance:</span>
@@ -3234,8 +3234,8 @@ function executeFinalBookingConfirmation() {
 
   const bw = AppState.bookingWizard;
   const isFull = bw.paymentType === 'full';
-  const amountPaid = isFull ? 5500 : 1000;
-  const balance = isFull ? 0 : 4500;
+  const amountPaid = isFull ? 5500 : 1500;
+  const balance = isFull ? 0 : 4000;
   const paymentStatus = isFull ? 'Paid' : 'Pending Balance';
 
   // Generate unique Reference and Receipt ID
@@ -4663,7 +4663,7 @@ function renderAdminPayments(container) {
       const isRef = (p.status || '').toLowerCase().includes('refund');
       const isFull = !isRef && (p.paymentType === 'full' || (p.amount >= 5500));
       const totalAmount = 5500;
-      const amountPaid = isRef ? 0 : (p.amount != null ? Number(p.amount) : (isFull ? 5500 : 1000));
+      const amountPaid = isRef ? 0 : (p.amount != null ? Number(p.amount) : (isFull ? 5500 : 1500));
       const balance = isRef ? 0 : Math.max(0, totalAmount - amountPaid);
       reservationMap.set(p.bookingRef, {
         id: p.bookingRef,
@@ -4905,7 +4905,7 @@ function adminChangePaymentStatus(id, newStatus, selectEl) {
     updates.amountPaid = total;
     updates.balance = 0;
   } else if (newStatus === 'Pending Balance' || newStatus === 'Partially Paid') {
-    const paid = Number(reservation.amountPaid) > 0 ? Number(reservation.amountPaid) : 1000;
+    const paid = Number(reservation.amountPaid) > 0 ? Number(reservation.amountPaid) : 1500;
     updates.amountPaid = paid;
     updates.balance = Math.max(0, total - paid);
   } else if (newStatus === 'Refunded') {
@@ -5451,7 +5451,7 @@ function adminApplySmsTemplate(templateType) {
   } else if (templateType === 'Check-In Reminder') {
     msgEl.value = `MICHAEL'S PRIVATE RESORT: Friendly reminder for ${name} (${ref}): Your exclusive day-use session starts at 8:00 AM. Our pool, videoke, kitchen & pavilion are ready for your group!`;
   } else if (templateType === 'Balance Reminder') {
-    msgEl.value = `MICHAEL'S PRIVATE RESORT: Hi ${name}! Reminder for booking ${ref}: Your remaining check-in balance of ₱4,500 is payable upon arrival at the frontdesk (Cash or GCash). Thank you!`;
+    msgEl.value = `MICHAEL'S PRIVATE RESORT: Hi ${name}! Reminder for booking ${ref}: Your remaining check-in balance of ₱4,000 is payable upon arrival at the frontdesk (Cash or GCash). Thank you!`;
   } else if (templateType === 'Payment Receipt Notice') {
     msgEl.value = `MICHAEL'S PRIVATE RESORT: Hi ${name}! We have verified and recorded your payment for booking ${ref}. Your official digital receipt with QR code is now ready in your account.`;
   }
@@ -6031,7 +6031,7 @@ function renderAdminSettings(container) {
   const activeVal = window.__pendingAdminGcashQr.downpayment;
   const qrPreviewHtml = activeVal
     ? `<img src="${activeVal}" alt="GCash downpayment QR Code" style="width:128px; height:128px; object-fit:contain; border-radius:8px; background:#fff; padding:4px; border:1px solid var(--border-light);" />`
-    : generateQRCodeSVG(`GCASH:09165203311:MICHAEL_RESORT:1000`, 120);
+    : generateQRCodeSVG(`GCASH:09165203311:MICHAEL_RESORT:1500`, 120);
 
   container.innerHTML = `
     <div class="admin-topbar">
@@ -6073,7 +6073,7 @@ function renderAdminSettings(container) {
           </div>
           <div class="form-group">
             <label class="form-label">Security Downpayment</label>
-            <input type="text" class="form-input" id="cfg-downpayment" value="₱1,000" readonly style="background:var(--bg-subtle);" />
+            <input type="text" class="form-input" id="cfg-downpayment" value="₱1,500" readonly style="background:var(--bg-subtle);" />
           </div>
           <div class="form-group">
             <label class="form-label">Maximum Guests</label>
@@ -6088,7 +6088,7 @@ function renderAdminSettings(container) {
             <div style="margin-bottom:12px;">
               <label class="form-label" for="cfg-qr-payment-type" style="font-size:0.78rem; color:var(--text-muted); margin-bottom:6px; display:block;">Select Payment Option to Manage:</label>
               <select class="form-input" id="cfg-qr-payment-type" onchange="switchAdminQrSlot(this.value)" style="max-width:320px;">
-                <option value="downpayment">₱1,000 Downpayment QR</option>
+                <option value="downpayment">₱1,500 Downpayment QR</option>
                 <option value="full">₱5,500 Full Payment QR</option>
               </select>
             </div>
@@ -7091,7 +7091,7 @@ function updateWalkInPaymentSummary() {
   if (summaryText) {
     summaryText.textContent = isFull
       ? `Collecting ₱5,500 Full Payment (${method}) • Balance: ₱0`
-      : `Collecting ₱1,000 Downpayment (${method}) • Remaining Balance: ₱4,500`;
+      : `Collecting ₱1,500 Downpayment (${method}) • Remaining Balance: ₱4,000`;
   }
 }
 
@@ -7195,8 +7195,8 @@ async function submitAddReservation() {
   }
 
   const isFull = payType === 'full';
-  const amountPaid = isFull ? 5500 : 1000;
-  const balance = isFull ? 0 : 4500;
+  const amountPaid = isFull ? 5500 : 1500;
+  const balance = isFull ? 0 : 4000;
   const rand = Math.floor(1000 + Math.random() * 9000);
   const year = new Date().getFullYear();
   const cleanDigits = formattedPhone.replace(/\D/g, '') || String(rand);
@@ -8118,7 +8118,7 @@ function switchAdminQrSlot(type = 'downpayment') {
   const slot = type === 'full' ? 'full' : 'downpayment';
   window.__activeAdminQrType = slot;
   const label = slot === 'full' ? 'Full Payment QR' : 'Downpayment QR';
-  const amount = slot === 'full' ? 5500 : 1000;
+  const amount = slot === 'full' ? 5500 : 1500;
   const val = (window.__pendingAdminGcashQr && window.__pendingAdminGcashQr[slot]) || '';
   const preview = document.getElementById('cfg-gcash-qr-preview');
   const statusEl = document.getElementById('cfg-gcash-qr-status');
@@ -8185,7 +8185,7 @@ function resetAdminGcashQr(explicitType) {
   if (fileInput) fileInput.value = '';
   const preview = document.getElementById('cfg-gcash-qr-preview');
   const statusEl = document.getElementById('cfg-gcash-qr-status');
-  const amount = type === 'full' ? 5500 : 1000;
+  const amount = type === 'full' ? 5500 : 1500;
   if (preview) {
     preview.innerHTML = generateQRCodeSVG(`GCASH:09165203311:MICHAEL_RESORT:${amount}`, 120);
   }
@@ -8859,7 +8859,7 @@ function getBotResponse(input) {
   }
 
   if (q.includes('downpayment') || q.includes('payment') || q.includes('gcash') || q.includes('dp') || q.includes('bayad')) {
-    return `💳 <strong>Payment Terms:</strong><br>We require a <strong>₱1,000 security downpayment via GCash</strong> to block your date on our calendar. The remaining <strong>₱4,500 balance</strong> is payable upon check-in (Cash or GCash).`;
+    return `💳 <strong>Payment Terms:</strong><br>We require a <strong>₱1,500 security downpayment via GCash</strong> to block your date on our calendar. The remaining <strong>₱4,000 balance</strong> is payable upon check-in (Cash or GCash).`;
   }
 
   if (q.includes('amenit') || q.includes('inclusion') || q.includes('pool') || q.includes('videoke') || q.includes('karaoke')) {

@@ -124,8 +124,8 @@ public class ReservationService {
 
         boolean isFull = "full".equalsIgnoreCase(req.getPaymentType());
         double total = 5500.0;
-        double paid = isFull ? 5500.0 : 1000.0;
-        double balance = isFull ? 0.0 : 4500.0;
+        double paid = isFull ? 5500.0 : 1500.0;
+        double balance = isFull ? 0.0 : 4000.0;
         String payStatus = isFull ? "Paid" : "Pending Balance";
         String initialStatus = (req.getStatus() != null && !req.getStatus().isBlank())
                 ? req.getStatus().trim()

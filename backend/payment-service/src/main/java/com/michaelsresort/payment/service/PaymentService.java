@@ -114,9 +114,16 @@ public class PaymentService {
         }
 
         boolean isFull = "full".equalsIgnoreCase(req.getPaymentType());
+        boolean isBalanceCollection = "balance_collection".equalsIgnoreCase(req.getPaymentType());
         double total = 5500.0;
-        double paid = req.getAmount() != null ? req.getAmount() : (isFull ? 5500.0 : 1000.0);
-        double balance = isFull ? 0.0 : (total - paid);
+        double paid;
+        if (isBalanceCollection) {
+            double reqAmt = req.getAmount() != null ? req.getAmount() : 0.0;
+            paid = Math.max(0.0, Math.min(total, reqAmt));
+        } else {
+            paid = isFull ? 5500.0 : 1500.0;
+        }
+        double balance = isFull ? 0.0 : Math.max(0.0, total - paid);
         String status = balance <= 0 ? "Paid" : "Pending Balance";
 
         Payment payment = new Payment();

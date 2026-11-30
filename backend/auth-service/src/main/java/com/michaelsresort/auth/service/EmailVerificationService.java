@@ -1,20 +1,13 @@
 package com.michaelsresort.auth.service;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.michaelsresort.auth.dto.AuthResponse;
-import com.michaelsresort.auth.dto.GoogleUserInfo;
-import com.michaelsresort.auth.dto.ResendCodeRequest;
-import com.michaelsresort.auth.dto.UserDto;
-import com.michaelsresort.auth.dto.VerifyEmailCodeRequest;
+import com.michaelsresort.auth.dto.*;
 import com.michaelsresort.auth.model.EmailVerification;
-
+import com.michaelsresort.auth.model.User;
+import com.michaelsresort.auth.repository.EmailVerificationRepository;
+import com.michaelsresort.auth.repository.UserRepository;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.michaelsresort.auth.security.JwtTokenProvider;
+import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,25 +18,20 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.michaelsresort.auth.dto.AuthResponse;
-import com.michaelsresort.auth.dto.GoogleUserInfo;
-import com.michaelsresort.auth.dto.ResendCodeRequest;
-import com.michaelsresort.auth.dto.UserDto;
-import com.michaelsresort.auth.dto.VerifyEmailCodeRequest;
-import com.michaelsresort.auth.model.EmailVerification;
-import com.michaelsresort.auth.model.User;
-import com.michaelsresort.auth.repository.EmailVerificationRepository;
-import com.michaelsresort.auth.repository.UserRepository;
-import com.michaelsresort.auth.security.JwtTokenProvider;
-
-import jakarta.mail.internet.MimeMessage;
-import com.michaelsresort.auth.model.User;
-import com.michaelsresort.auth.repository.EmailVerificationRepository;
-import com.michaelsresort.auth.repository.UserRepository;
-import com.michaelsresort.auth.security.JwtTokenProvider;
-
-import jakarta.mail.internet.MimeMessage;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @SuppressWarnings("null")

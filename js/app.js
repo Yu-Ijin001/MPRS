@@ -5945,38 +5945,12 @@ function renderAdminSettings(container) {
     downpayment: res.gcashQrDownpayment || res.gcashQrImage || '',
     full: res.gcashQrFull || res.gcashQrImage || ''
   };
+  window.__activeAdminQrType = 'downpayment';
 
-  const renderQrPreview = (type, amount) => {
-    const val = window.__pendingAdminGcashQr[type];
-    return val
-      ? `<img src="${val}" alt="GCash ${type} QR Code" style="width:128px; height:128px; object-fit:contain; border-radius:8px; background:#fff; padding:4px; border:1px solid var(--border-light);" />`
-      : generateQRCodeSVG(`GCASH:09165203311:MICHAEL_RESORT:${amount}`, 120);
-  };
-
-  const renderQrSlot = (type, label, amount) => {
-    const hasCustom = Boolean(window.__pendingAdminGcashQr[type]);
-    return `
-      <div style="flex:1; min-width:260px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:14px; border:1px dashed var(--border-light); border-radius:12px; background:var(--bg-subtle);">
-        <div id="cfg-gcash-qr-preview-${type}" style="display:flex; align-items:center; justify-content:center; min-width:128px; min-height:128px; background:#fff; border-radius:10px; padding:6px;">
-          ${renderQrPreview(type, amount)}
-        </div>
-        <div style="flex:1; min-width:170px;">
-          <div style="font-size:0.9rem; font-weight:700; color:var(--text-title); margin-bottom:2px;">${label}</div>
-          <div id="cfg-gcash-qr-status-${type}" style="font-size:0.78rem; font-weight:600; color:var(--text-muted); margin-bottom:8px;">
-            ${hasCustom ? 'Custom QR Uploaded (Auto-cropped)' : 'Using Default Generated QR'}
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-            <label class="btn-outline" style="cursor:pointer; padding:6px 12px; font-size:0.8rem; display:inline-flex; align-items:center; gap:6px;">
-              Upload QR
-              <input type="file" id="cfg-gcash-qr-file-${type}" accept="image/*" style="display:none;" onchange="handleAdminGcashQrUpload(event, '${type}')" />
-            </label>
-            <button type="button" class="btn-outline" style="padding:6px 12px; font-size:0.8rem; color:#b91c1c; border-color:#fecaca;" onclick="resetAdminGcashQr('${type}')">
-              Reset
-            </button>
-          </div>
-        </div>
-      </div>`;
-  };
+  const activeVal = window.__pendingAdminGcashQr.downpayment;
+  const qrPreviewHtml = activeVal
+    ? `<img src="${activeVal}" alt="GCash downpayment QR Code" style="width:128px; height:128px; object-fit:contain; border-radius:8px; background:#fff; padding:4px; border:1px solid var(--border-light);" />`
+    : generateQRCodeSVG(`GCASH:09165203311:MICHAEL_RESORT:1000`, 120);
 
   container.innerHTML = `
     <div class="admin-topbar">
@@ -6029,14 +6003,36 @@ function renderAdminSettings(container) {
             <input type="text" class="form-input" id="cfg-gcash" value="${res.gcashNumber}" />
           </div>
           <div class="form-group col-span-2">
-            <label class="form-label">GCash Payment QR Codes (Shown to Guests on Step 3 — Auto-crops GCash Screenshots)</label>
-            <div style="display:flex; gap:16px; flex-wrap:wrap;">
-              ${renderQrSlot('downpayment', 'Downpayment QR (₱1,000)', 1000)}
-              ${renderQrSlot('full', 'Full Payment QR (₱5,500)', 5500)}
+            <label class="form-label">GCash Payment QR Code (Shown to Guests on Step 3)</label>
+            <div style="margin-bottom:12px;">
+              <label class="form-label" for="cfg-qr-payment-type" style="font-size:0.78rem; color:var(--text-muted); margin-bottom:6px; display:block;">Select Payment Option to Manage:</label>
+              <select class="form-input" id="cfg-qr-payment-type" onchange="switchAdminQrSlot(this.value)" style="max-width:320px;">
+                <option value="downpayment">₱1,000 Downpayment QR</option>
+                <option value="full">₱5,500 Full Payment QR</option>
+              </select>
             </div>
-            <p style="font-size:0.78rem; color:var(--text-muted); margin-top:8px;">
-              Upload a GCash QR screenshot for either payment option—the system automatically crops only the QR code. Click <strong>Update Settings</strong> below to save.
-            </p>
+            <div style="display:flex; align-items:center; gap:18px; flex-wrap:wrap; padding:14px; border:1px dashed var(--border-light); border-radius:12px; background:var(--bg-subtle);">
+              <div id="cfg-gcash-qr-preview" style="display:flex; align-items:center; justify-content:center; min-width:128px; min-height:128px; background:#fff; border-radius:10px; padding:6px;">
+                ${qrPreviewHtml}
+              </div>
+              <div style="flex:1; min-width:220px;">
+                <div id="cfg-gcash-qr-status" style="font-size:0.85rem; font-weight:600; color:var(--text-title); margin-bottom:6px;">
+                  ${activeVal ? 'Downpayment QR: Custom QR Uploaded (Auto-cropped)' : 'Downpayment QR: Using Default Generated QR'}
+                </div>
+                <p style="font-size:0.78rem; color:var(--text-muted); margin-bottom:10px;">
+                  Upload a GCash QR screenshot—the system automatically crops only the QR code. Click <strong>Update Settings</strong> below to save.
+                </p>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                  <label class="btn-outline" style="cursor:pointer; padding:7px 14px; font-size:0.82rem; display:inline-flex; align-items:center; gap:6px;">
+                    Upload New QR
+                    <input type="file" id="cfg-gcash-qr-file" accept="image/*" style="display:none;" onchange="handleAdminGcashQrUpload(event)" />
+                  </label>
+                  <button type="button" class="btn-outline" style="padding:7px 14px; font-size:0.82rem; color:#b91c1c; border-color:#fecaca;" onclick="resetAdminGcashQr()">
+                    Reset to Default QR
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
           <div class="form-group col-span-2">
             <label class="form-label">Resort Address</label>
@@ -8047,7 +8043,32 @@ function autoCropGcashQrCanvas(img) {
   return outCanvas.toDataURL('image/png');
 }
 
-function handleAdminGcashQrUpload(event, type = 'downpayment') {
+function switchAdminQrSlot(type = 'downpayment') {
+  const slot = type === 'full' ? 'full' : 'downpayment';
+  window.__activeAdminQrType = slot;
+  const label = slot === 'full' ? 'Full Payment QR' : 'Downpayment QR';
+  const amount = slot === 'full' ? 5500 : 1000;
+  const val = (window.__pendingAdminGcashQr && window.__pendingAdminGcashQr[slot]) || '';
+  const preview = document.getElementById('cfg-gcash-qr-preview');
+  const statusEl = document.getElementById('cfg-gcash-qr-status');
+  const fileInput = document.getElementById('cfg-gcash-qr-file');
+  if (fileInput) fileInput.value = '';
+  if (preview) {
+    preview.innerHTML = val
+      ? `<img src="${val}" alt="GCash ${slot} QR Code" style="width:128px; height:128px; object-fit:contain; border-radius:8px; background:#fff; padding:4px; border:1px solid var(--border-light);" />`
+      : generateQRCodeSVG(`GCASH:09165203311:MICHAEL_RESORT:${amount}`, 120);
+  }
+  if (statusEl) {
+    statusEl.textContent = val
+      ? `${label}: Custom QR Uploaded (Auto-cropped)`
+      : `${label}: Using Default Generated QR`;
+  }
+}
+window.switchAdminQrSlot = switchAdminQrSlot;
+
+function handleAdminGcashQrUpload(event, explicitType) {
+  const type = explicitType || document.getElementById('cfg-qr-payment-type')?.value || window.__activeAdminQrType || 'downpayment';
+  const label = type === 'full' ? 'Full Payment QR' : 'Downpayment QR';
   const file = event?.target?.files?.[0];
   if (!file) return;
   if (!file.type.startsWith('image/')) {
@@ -8060,13 +8081,13 @@ function handleAdminGcashQrUpload(event, type = 'downpayment') {
       window.__pendingAdminGcashQr = { downpayment: '', full: '' };
     }
     window.__pendingAdminGcashQr[type] = dataUrl;
-    const preview = document.getElementById(`cfg-gcash-qr-preview-${type}`);
-    const statusEl = document.getElementById(`cfg-gcash-qr-status-${type}`);
+    const preview = document.getElementById('cfg-gcash-qr-preview');
+    const statusEl = document.getElementById('cfg-gcash-qr-status');
     if (preview) {
       preview.innerHTML = `<img src="${dataUrl}" alt="GCash ${type} QR Code" style="width:128px; height:128px; object-fit:contain; border-radius:8px; background:#fff; padding:4px; border:1px solid var(--border-light);" />`;
     }
     if (statusEl) {
-      statusEl.textContent = 'QR auto-cropped — click "Update Settings" to save.';
+      statusEl.textContent = `${label}: QR auto-cropped — click "Update Settings" to save.`;
     }
   };
 
@@ -8082,21 +8103,23 @@ function handleAdminGcashQrUpload(event, type = 'downpayment') {
 }
 window.handleAdminGcashQrUpload = handleAdminGcashQrUpload;
 
-function resetAdminGcashQr(type = 'downpayment') {
+function resetAdminGcashQr(explicitType) {
+  const type = explicitType || document.getElementById('cfg-qr-payment-type')?.value || window.__activeAdminQrType || 'downpayment';
+  const label = type === 'full' ? 'Full Payment QR' : 'Downpayment QR';
   if (!window.__pendingAdminGcashQr || typeof window.__pendingAdminGcashQr !== 'object') {
     window.__pendingAdminGcashQr = { downpayment: '', full: '' };
   }
   window.__pendingAdminGcashQr[type] = '';
-  const fileInput = document.getElementById(`cfg-gcash-qr-file-${type}`);
+  const fileInput = document.getElementById('cfg-gcash-qr-file');
   if (fileInput) fileInput.value = '';
-  const preview = document.getElementById(`cfg-gcash-qr-preview-${type}`);
-  const statusEl = document.getElementById(`cfg-gcash-qr-status-${type}`);
+  const preview = document.getElementById('cfg-gcash-qr-preview');
+  const statusEl = document.getElementById('cfg-gcash-qr-status');
   const amount = type === 'full' ? 5500 : 1000;
   if (preview) {
     preview.innerHTML = generateQRCodeSVG(`GCASH:09165203311:MICHAEL_RESORT:${amount}`, 120);
   }
   if (statusEl) {
-    statusEl.textContent = 'Default QR restored — click "Update Settings" to save.';
+    statusEl.textContent = `${label}: Default QR restored — click "Update Settings" to save.`;
   }
 }
 window.resetAdminGcashQr = resetAdminGcashQr;

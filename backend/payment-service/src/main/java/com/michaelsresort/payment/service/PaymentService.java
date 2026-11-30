@@ -115,6 +115,13 @@ public class PaymentService {
 
         boolean isFull = "full".equalsIgnoreCase(req.getPaymentType());
         boolean isBalanceCollection = "balance_collection".equalsIgnoreCase(req.getPaymentType());
+        String txnRef = req.getTransactionReference() != null ? req.getTransactionReference().trim() : "";
+        if (!isBalanceCollection && !txnRef.isBlank()
+                && !txnRef.toUpperCase().startsWith("CASH-")
+                && !txnRef.toUpperCase().startsWith("GC-")
+                && paymentRepository.existsByTransactionReferenceIgnoreCaseAndStatusNot(txnRef, "Refunded")) {
+            throw new IllegalArgumentException("Duplicate GCash reference number: already used on another payment.");
+        }
         double total = 5500.0;
         double paid;
         if (isBalanceCollection) {

@@ -3185,6 +3185,10 @@ function initiateBookingConfirmation() {
     gcashRefErr.textContent = 'Please enter a valid GCash reference number (at least 8 digits).';
     if (gcashRefEl) gcashRefEl.classList.add('is-invalid');
     isValid = false;
+  } else if (typeof MPRStore.isGcashRefUsed === 'function' && MPRStore.isGcashRefUsed(gcashRef)) {
+    gcashRefErr.textContent = 'This GCash Reference Number has already been used for another booking. Please enter a unique reference number.';
+    if (gcashRefEl) gcashRefEl.classList.add('is-invalid');
+    isValid = false;
   }
 
   // Ensure proof of payment is present (default mock or user-selected)
@@ -7643,6 +7647,10 @@ async function submitAddReservation() {
   const txnRef = payMethod === 'GCash'
     ? (gcashRefInput || `GC-${Date.now()}`)
     : `CASH-${year}-${rand}`;
+  if (payMethod === 'GCash' && gcashRefInput && typeof MPRStore.isGcashRefUsed === 'function' && MPRStore.isGcashRefUsed(gcashRefInput)) {
+    showToast('This GCash Reference Number has already been used on another booking!', '!');
+    return;
+  }
 
   const newRes = {
     id: `MPR-${year}-${rand}`,

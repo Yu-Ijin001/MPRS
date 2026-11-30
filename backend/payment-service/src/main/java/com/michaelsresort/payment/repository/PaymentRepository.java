@@ -9,4 +9,5 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     Optional<Payment> findByPaymentRef(String paymentRef);
     List<Payment> findByBookingRef(String bookingRef);
     List<Payment> findAllByOrderByCreatedAtDesc();
+    boolean existsByTransactionReferenceIgnoreCaseAndStatusNot(String transactionReference, String status);
 }

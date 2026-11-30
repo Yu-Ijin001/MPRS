@@ -1258,6 +1258,21 @@ const MPRStore = {
     return data.reservations.find(r => r.date === dateString && r.status !== 'Cancelled');
   },
 
+  isGcashRefUsed(refNumber) {
+    const clean = String(refNumber || '').trim().toUpperCase();
+    if (!clean) return false;
+    const data = this.get();
+    const usedInRes = (data.reservations || []).some(r =>
+      r && r.status !== 'Cancelled' && r.paymentStatus !== 'Refunded' &&
+      String(r.gcashRefNumber || '').trim().toUpperCase() === clean
+    );
+    if (usedInRes) return true;
+    return (data.payments || []).some(p =>
+      p && p.status !== 'Refunded' &&
+      String(p.transactionReference || '').trim().toUpperCase() === clean
+    );
+  },
+
   addReservation(resObj) {
     const user = this.getCurrentUser();
     if (!user || (user.role !== 'admin' && resObj.userId !== user.id)) return null;
@@ -2089,168 +2104,168 @@ const MPRStore = {
       try {
         const data = this.get();
 
-      // 1. Sync live reservations from TiDB Cloud
-      const resResult = await MPRApi.getReservations();
-      if (resResult.ok && Array.isArray(resResult.data)) {
-        const existingMap = new Map((data.reservations || []).map(item => [item.id, item]));
-        const liveReservations = resResult.data.map(r => {
-          const prev = existingMap.get(r.id);
-          const keepPending = prev && prev.pendingAction && r.status !== 'Cancelled' && r.status !== 'Completed';
-          return {
-            id: r.id,
-            userId: r.userId,
-            customerName: r.customerName,
-            phone: r.phone,
-            email: r.email,
-            date: r.date,
-            timeSlot: r.sessionHours || '8:00 AM – 8:00 PM (12 Hours)',
-            guests: r.guestCount,
-            notes: r.specialRequests || '',
-            totalAmount: r.totalAmount,
-            amountPaid: r.amountPaid,
-            balance: r.balance,
-            paymentMethod: r.paymentMethod,
-            paymentStatus: r.paymentStatus,
-            status: r.status,
-            receiptId: `RCPT-${(r.id || '').replace('MPR-', '')}`,
-            createdAt: r.createdAt,
-            pendingAction: keepPending ? prev.pendingAction : null,
-            requestedDate: keepPending ? prev.requestedDate : null,
-            requestedReason: keepPending ? prev.requestedReason : null,
-            requestedAt: keepPending ? prev.requestedAt : null
-          };
-        });
-        data.reservations = liveReservations;
-      }
+        // 1. Sync live reservations from TiDB Cloud
+        const resResult = await MPRApi.getReservations();
+        if (resResult.ok && Array.isArray(resResult.data)) {
+          const existingMap = new Map((data.reservations || []).map(item => [item.id, item]));
+          const liveReservations = resResult.data.map(r => {
+            const prev = existingMap.get(r.id);
+            const keepPending = prev && prev.pendingAction && r.status !== 'Cancelled' && r.status !== 'Completed';
+            return {
+              id: r.id,
+              userId: r.userId,
+              customerName: r.customerName,
+              phone: r.phone,
+              email: r.email,
+              date: r.date,
+              timeSlot: r.sessionHours || '8:00 AM – 8:00 PM (12 Hours)',
+              guests: r.guestCount,
+              notes: r.specialRequests || '',
+              totalAmount: r.totalAmount,
+              amountPaid: r.amountPaid,
+              balance: r.balance,
+              paymentMethod: r.paymentMethod,
+              paymentStatus: r.paymentStatus,
+              status: r.status,
+              receiptId: `RCPT-${(r.id || '').replace('MPR-', '')}`,
+              createdAt: r.createdAt,
+              pendingAction: keepPending ? prev.pendingAction : null,
+              requestedDate: keepPending ? prev.requestedDate : null,
+              requestedReason: keepPending ? prev.requestedReason : null,
+              requestedAt: keepPending ? prev.requestedAt : null
+            };
+          });
+          data.reservations = liveReservations;
+        }
 
-      // 1b. Sync live customers from TiDB Cloud (keep only valid recorded customers)
-      const custResult = await MPRApi.getCustomers();
-      if (custResult.ok && Array.isArray(custResult.data)) {
-        data.customers = custResult.data
-          .filter(c => {
-            if (!c || !c.name) return false;
-            const hasPhone = !!(c.phone && c.phone.trim() && c.phone.trim().toUpperCase() !== 'N/A');
-            const hasBookings = (c.totalBookings && c.totalBookings > 0) || (data.reservations || []).some(r =>
-              (c.userId && r.userId === c.userId) ||
-              (hasPhone && r.phone === c.phone) ||
-              (c.email && r.email && c.email.toLowerCase() === r.email.toLowerCase())
-            );
-            return hasPhone && hasBookings;
-          })
-          .map(c => ({
-            id: c.id || c.customerRef,
-            customerRef: c.id || c.customerRef,
-            userId: c.userId,
-            name: c.name,
-            phone: c.phone,
-            email: c.email,
-            address: c.address || 'Metro Manila / Rizal',
-            totalBookings: c.totalBookings || 0,
-            totalSpent: c.totalSpent || 0,
-            lastBookingDate: c.lastBookingDate,
-            status: c.status || 'Active Customer'
+        // 1b. Sync live customers from TiDB Cloud (keep only valid recorded customers)
+        const custResult = await MPRApi.getCustomers();
+        if (custResult.ok && Array.isArray(custResult.data)) {
+          data.customers = custResult.data
+            .filter(c => {
+              if (!c || !c.name) return false;
+              const hasPhone = !!(c.phone && c.phone.trim() && c.phone.trim().toUpperCase() !== 'N/A');
+              const hasBookings = (c.totalBookings && c.totalBookings > 0) || (data.reservations || []).some(r =>
+                (c.userId && r.userId === c.userId) ||
+                (hasPhone && r.phone === c.phone) ||
+                (c.email && r.email && c.email.toLowerCase() === r.email.toLowerCase())
+              );
+              return hasPhone && hasBookings;
+            })
+            .map(c => ({
+              id: c.id || c.customerRef,
+              customerRef: c.id || c.customerRef,
+              userId: c.userId,
+              name: c.name,
+              phone: c.phone,
+              email: c.email,
+              address: c.address || 'Metro Manila / Rizal',
+              totalBookings: c.totalBookings || 0,
+              totalSpent: c.totalSpent || 0,
+              lastBookingDate: c.lastBookingDate,
+              status: c.status || 'Active Customer'
+            }));
+        }
+
+        // 1c. Sync live payments from TiDB Cloud
+        const payResult = await MPRApi.getPayments();
+        if (payResult.ok && Array.isArray(payResult.data)) {
+          data.payments = payResult.data;
+        }
+
+        // 2. Sync facilities from TiDB Cloud
+        const facResult = await MPRApi.getFacilities();
+        if (facResult.ok && Array.isArray(facResult.data) && facResult.data.length > 0) {
+          data.facilities = facResult.data.map(f => ({
+            id: f.facilityId,
+            name: f.name,
+            category: f.category,
+            description: f.description,
+            status: f.status,
+            badge: f.badge,
+            image: f.image,
+            details: f.details || []
           }));
-      }
+        }
 
-      // 1c. Sync live payments from TiDB Cloud
-      const payResult = await MPRApi.getPayments();
-      if (payResult.ok && Array.isArray(payResult.data)) {
-        data.payments = payResult.data;
-      }
+        // 3. Sync resort settings & persisted customer cancel/reschedule requests from TiDB Cloud
+        const setResult = await MPRApi.getSettings();
+        if (setResult.ok && setResult.data) {
+          const { pendingRequestsMapJson, requestReviewLogsJson, ...resortOnlySettings } = setResult.data;
+          data.resort = { ...data.resort, ...resortOnlySettings };
 
-      // 2. Sync facilities from TiDB Cloud
-      const facResult = await MPRApi.getFacilities();
-      if (facResult.ok && Array.isArray(facResult.data) && facResult.data.length > 0) {
-        data.facilities = facResult.data.map(f => ({
-          id: f.facilityId,
-          name: f.name,
-          category: f.category,
-          description: f.description,
-          status: f.status,
-          badge: f.badge,
-          image: f.image,
-          details: f.details || []
-        }));
-      }
-
-      // 3. Sync resort settings & persisted customer cancel/reschedule requests from TiDB Cloud
-      const setResult = await MPRApi.getSettings();
-      if (setResult.ok && setResult.data) {
-        const { pendingRequestsMapJson, requestReviewLogsJson, ...resortOnlySettings } = setResult.data;
-        data.resort = { ...data.resort, ...resortOnlySettings };
-
-        if (pendingRequestsMapJson) {
-          try {
-            const cloudReqMap = JSON.parse(pendingRequestsMapJson);
-            if (cloudReqMap && typeof cloudReqMap === 'object') {
-              data.reservations = (data.reservations || []).map(r => {
-                const cloudReq = cloudReqMap[r.id];
-                if (cloudReq && cloudReq.pendingAction && r.status !== 'Cancelled' && r.status !== 'Completed') {
-                  return {
-                    ...r,
-                    pendingAction: cloudReq.pendingAction,
-                    requestedDate: cloudReq.requestedDate || null,
-                    requestedReason: cloudReq.requestedReason || '',
-                    requestedAt: cloudReq.requestedAt || ''
-                  };
-                }
-                return r;
-              });
+          if (pendingRequestsMapJson) {
+            try {
+              const cloudReqMap = JSON.parse(pendingRequestsMapJson);
+              if (cloudReqMap && typeof cloudReqMap === 'object') {
+                data.reservations = (data.reservations || []).map(r => {
+                  const cloudReq = cloudReqMap[r.id];
+                  if (cloudReq && cloudReq.pendingAction && r.status !== 'Cancelled' && r.status !== 'Completed') {
+                    return {
+                      ...r,
+                      pendingAction: cloudReq.pendingAction,
+                      requestedDate: cloudReq.requestedDate || null,
+                      requestedReason: cloudReq.requestedReason || '',
+                      requestedAt: cloudReq.requestedAt || ''
+                    };
+                  }
+                  return r;
+                });
+              }
+            } catch (e) {
+              console.warn('[TiDB Cloud] Pending requests parse note:', e);
             }
-          } catch (e) {
-            console.warn('[TiDB Cloud] Pending requests parse note:', e);
+          }
+
+          if (requestReviewLogsJson) {
+            try {
+              const cloudLogs = JSON.parse(requestReviewLogsJson);
+              if (Array.isArray(cloudLogs)) {
+                data.requestReviewLogs = cloudLogs;
+              }
+            } catch (e) {
+              console.warn('[TiDB Cloud] Request review logs parse note:', e);
+            }
           }
         }
 
-        if (requestReviewLogsJson) {
-          try {
-            const cloudLogs = JSON.parse(requestReviewLogsJson);
-            if (Array.isArray(cloudLogs)) {
-              data.requestReviewLogs = cloudLogs;
-            }
-          } catch (e) {
-            console.warn('[TiDB Cloud] Request review logs parse note:', e);
-          }
+        // 4. Sync SMS logs & alerts
+        const smsResult = await MPRApi.getSmsLogs();
+        if (smsResult.ok && Array.isArray(smsResult.data)) {
+          data.notifications = smsResult.data.map(s => ({
+            id: s.smsRef,
+            type: s.type,
+            recipient: s.recipient,
+            phone: s.phone,
+            channel: s.channel,
+            message: s.message,
+            status: s.status,
+            timestamp: s.createdAt
+          }));
         }
-      }
 
-      // 4. Sync SMS logs & alerts
-      const smsResult = await MPRApi.getSmsLogs();
-      if (smsResult.ok && Array.isArray(smsResult.data)) {
-        data.notifications = smsResult.data.map(s => ({
-          id: s.smsRef,
-          type: s.type,
-          recipient: s.recipient,
-          phone: s.phone,
-          channel: s.channel,
-          message: s.message,
-          status: s.status,
-          timestamp: s.createdAt
-        }));
-      }
+        const alertResult = await MPRApi.getAdminAlerts();
+        if (alertResult.ok && Array.isArray(alertResult.data)) {
+          data.adminAlerts = alertResult.data.map((a, idx) => ({
+            id: a.id || a.alertRef || `ALT-${Date.now()}-${idx}`,
+            title: a.title || 'System Alert',
+            message: a.message || '',
+            type: a.type || 'info',
+            unread: a.unread !== false,
+            time: a.time || a.createdAt || 'Just now'
+          }));
+        }
 
-      const alertResult = await MPRApi.getAdminAlerts();
-      if (alertResult.ok && Array.isArray(alertResult.data)) {
-        data.adminAlerts = alertResult.data.map((a, idx) => ({
-          id: a.id || a.alertRef || `ALT-${Date.now()}-${idx}`,
-          title: a.title || 'System Alert',
-          message: a.message || '',
-          type: a.type || 'info',
-          unread: a.unread !== false,
-          time: a.time || a.createdAt || 'Just now'
-        }));
+        this.save(data);
+        window.dispatchEvent(new CustomEvent('mpr-backend-sync-complete'));
+        window.dispatchEvent(new CustomEvent('mpr-data-changed'));
+        console.log('[TiDB Cloud] Data synchronized successfully with TiDB Cloud!');
+        this.checkAndSendBookingReminders();
+        return true;
+      } catch (err) {
+        console.warn('[TiDB Cloud] Sync error:', err);
+        return false;
       }
-
-      this.save(data);
-      window.dispatchEvent(new CustomEvent('mpr-backend-sync-complete'));
-      window.dispatchEvent(new CustomEvent('mpr-data-changed'));
-      console.log('[TiDB Cloud] Data synchronized successfully with TiDB Cloud!');
-      this.checkAndSendBookingReminders();
-      return true;
-    } catch (err) {
-      console.warn('[TiDB Cloud] Sync error:', err);
-      return false;
-    }
     })();
 
     try {

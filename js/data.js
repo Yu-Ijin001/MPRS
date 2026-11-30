@@ -1372,12 +1372,16 @@ const MPRStore = {
       createdAt: resObj.createdAt
     });
 
-    // Build comprehensive booking confirmation messages detailing all availed items
-    const paySummary = isFull
-      ? `Full Payment: ₱${resObj.amountPaid.toLocaleString('en-PH')} (${resObj.paymentMethod || 'GCash'}), Bal: ₱0`
-      : `Downpayment: ₱${resObj.amountPaid.toLocaleString('en-PH')} (${resObj.paymentMethod || 'GCash'}), Bal: ₱${resObj.balance.toLocaleString('en-PH')} (due at check-in)`;
+    // Build detailed, corporate-grade booking confirmation SMS
+    const resortName = (data.resort && data.resort.name) ? data.resort.name : "Michael's Private Resort";
+    const resortLocation = (data.resort && data.resort.location) ? data.resort.location : "Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City";
+    const resortPhone = (data.resort && data.resort.contactPhone) ? data.resort.contactPhone : "(0916) 520 3311";
 
-    const detailedSmsMessage = `MICHAEL'S PRIVATE RESORT: Hi ${resObj.customerName}! Your booking ${resObj.id} is CONFIRMED for ${resObj.date} (8:00 AM – 8:00 PM, 12-hr Exclusive Day Use, ${resObj.guests} guests). ${paySummary}. Availed Amenities: Exclusive Swimming Pool & Jacuzzi, AC Pavilion & Master Suite, Videoke, Billiards, Kitchen & BBQ Grill, Free WiFi & Parking. Location: Antipolo City, Rizal. Gate Pass Ref: ${resObj.id}. Present this SMS at the gate. Contact: 0917-888-2910. See you!`;
+    const paySummary = isFull
+      ? `Payment: ₱${resObj.amountPaid.toLocaleString('en-PH')} (Full Payment via ${resObj.paymentMethod || 'GCash'})\nBalance: ₱0 (Fully Settled)`
+      : `Downpayment: ₱${resObj.amountPaid.toLocaleString('en-PH')} (via ${resObj.paymentMethod || 'GCash'})\nBalance: ₱${resObj.balance.toLocaleString('en-PH')} (Payable upon check-in)`;
+
+    const detailedSmsMessage = `${resortName.toUpperCase()} — Booking Confirmation\n\nDear ${resObj.customerName},\nYour exclusive day-use reservation is confirmed:\n\nReference No.: ${resObj.id}\nDate: ${resObj.date}\nSchedule: 8:00 AM - 8:00 PM (12-Hr Exclusive Day Use)\nGuests: ${resObj.guests} pax\n${paySummary}\nInclusions: Private Pool, Videoke, Kitchen w/ Stove, Pavilion Lounge, Restroom & Shower\nLocation: ${resortLocation}\n\nGate Pass: Present this SMS upon arrival.\nContact: ${resortPhone}`;
 
     const waPayInfo = isFull
       ? `• *Payment:* ₱${resObj.amountPaid.toLocaleString('en-PH')} (Full Payment via ${resObj.paymentMethod || 'GCash'})\n• *Remaining Balance:* ₱0 (Fully Settled)`
@@ -1519,71 +1523,99 @@ const MPRStore = {
         (user.phone && reservation.phone === user.phone);
       if (!isOwner) return null;
 
+      const prevRes = { ...data.reservations[idx] };
+      const prevStatus = prevRes.status;
+      const prevPaymentStatus = prevRes.paymentStatus;
+      const prevAmountPaid = Number(prevRes.amountPaid) || 0;
+      const resortPhone = (data.resort && data.resort.contactPhone) ? data.resort.contactPhone : '(0916) 520 3311';
+
       data.reservations[idx] = { ...data.reservations[idx], ...updates };
+      const updatedRes = data.reservations[idx];
+      const pendingSms = [];
 
       if (!data.auditHistory) data.auditHistory = [];
 
-      // If rescheduled or cancelled, log notification
-      if (updates.status === 'Cancelled') {
-        data.notifications.unshift({
-          id: `SMS-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`,
-          type: "Cancellation Notification",
-          recipient: data.reservations[idx].customerName,
-          phone: data.reservations[idx].phone,
-          channel: "SMS Gateway",
-          message: `MICHAEL'S RESORT: Reservation ${id} for ${data.reservations[idx].date} has been CANCELLED. Status: ${updates.paymentStatus || 'Processed'}.`,
-          status: "Sent",
-          timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16)
-        });
+      // If cancelled or rejected, queue SMS + alert + audit
+      if (updates.status === 'Cancelled' && prevStatus !== 'Cancelled') {
+        const isRejected = Boolean(updates.isRejected || /reject/i.test(updates.cancellationReason || ''));
+        const reason = updates.cancellationReason || (isRejected ? 'Rejected by administrator' : 'Cancelled upon request');
+        const cancelSms = isRejected
+          ? `MICHAEL'S PRIVATE RESORT — Reservation Declined\n\nDear ${updatedRes.customerName},\nWe regret to inform you that your reservation could not be accommodated.\n\nReference No.: ${id}\nReserved Date: ${updatedRes.date} (8:00 AM - 8:00 PM)\nReason: ${reason}\n\nFor assistance or rebooking, please contact ${resortPhone}.`
+          : `MICHAEL'S PRIVATE RESORT — Reservation Cancelled\n\nDear ${updatedRes.customerName},\nThis confirms that your reservation has been cancelled.\n\nReference No.: ${id}\nReserved Date: ${updatedRes.date} (8:00 AM - 8:00 PM)\nReason: ${reason}\n\nFor inquiries, please contact ${resortPhone}.`;
+
+        if (updatedRes.phone && updatedRes.phone !== 'N/A') {
+          pendingSms.push({
+            recipient: updatedRes.customerName,
+            phone: updatedRes.phone,
+            type: isRejected ? 'Reservation Rejected' : 'Cancellation Notification',
+            message: cancelSms,
+            bookingRef: id
+          });
+        }
 
         data.adminAlerts.unshift({
           id: `ALT-${Date.now()}`,
-          title: "Reservation Cancelled",
-          message: `${data.reservations[idx].customerName} cancelled booking ${id}.`,
-          time: "Just now",
-          type: "cancel",
+          title: isRejected ? 'Reservation Rejected' : 'Reservation Cancelled',
+          message: `${updatedRes.customerName}'s booking ${id} was ${isRejected ? 'rejected' : 'cancelled'}.`,
+          time: 'Just now',
+          type: 'cancel',
           unread: true
         });
 
         data.auditHistory.unshift({
           id: `HIST-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
           timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
-          action: "Booking Cancelled",
+          action: isRejected ? 'Booking Rejected' : 'Booking Cancelled',
           refId: id,
-          actor: data.reservations[idx].customerName,
-          details: `Cancelled booking for ${data.reservations[idx].date}. Status changed to Cancelled. Refund initiated if applicable.`,
-          status: "Cancelled"
+          actor: updatedRes.customerName,
+          details: `${isRejected ? 'Rejected' : 'Cancelled'} booking for ${updatedRes.date}. Reason: ${reason}.`,
+          status: 'Cancelled'
         });
-      } else if (updates.date) {
-        data.notifications.unshift({
-          id: `SMS-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`,
-          type: "Rescheduling Notification",
-          recipient: data.reservations[idx].customerName,
-          phone: data.reservations[idx].phone,
-          channel: "SMS Gateway",
-          message: `MICHAEL'S RESORT: Your reservation ${id} has been successfully rescheduled to ${updates.date} (8:00 AM - 8:00 PM).`,
-          status: "Sent",
-          timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16)
-        });
+      }
 
+      // Send Refund Confirmation SMS whenever marked Refunded (on cancel or payment status update)
+      const isNowRefunded = updates.paymentStatus === 'Refunded' || (updates.status === 'Cancelled' && prevAmountPaid > 0);
+      if (isNowRefunded && prevPaymentStatus !== 'Refunded' && updatedRes.phone && updatedRes.phone !== 'N/A') {
+        const refundAmtText = prevAmountPaid > 0 ? `₱${prevAmountPaid.toLocaleString('en-PH')}` : 'Full Eligible Amount';
+        const refundMethod = updatedRes.paymentMethod || 'GCash';
+        const refundSms = `MICHAEL'S PRIVATE RESORT — Refund Confirmation\n\nDear ${updatedRes.customerName},\nYour refund for your cancelled reservation has been confirmed and processed.\n\nReference No.: ${id}\nReserved Date: ${updatedRes.date}\nRefund Amount: ${refundAmtText} (via ${refundMethod})\n\nFor questions, please contact ${resortPhone}.`;
+        pendingSms.push({
+          recipient: updatedRes.customerName,
+          phone: updatedRes.phone,
+          type: 'Refund Confirmation',
+          message: refundSms,
+          bookingRef: id
+        });
+      }
+
+      if (updates.date && updates.date !== prevRes.date) {
+        if (updatedRes.phone && updatedRes.phone !== 'N/A') {
+          pendingSms.push({
+            recipient: updatedRes.customerName,
+            phone: updatedRes.phone,
+            type: 'Rescheduling Notification',
+            message: `MICHAEL'S PRIVATE RESORT — Reschedule Confirmed\n\nDear ${updatedRes.customerName},\nYour reservation (${id}) has been moved to ${updates.date} (8:00 AM - 8:00 PM).\nInfo: ${resortPhone}`,
+            bookingRef: id
+          });
+        }
 
         data.auditHistory.unshift({
           id: `HIST-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
           timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
           action: "Rescheduled",
           refId: id,
-          actor: data.reservations[idx].customerName,
+          actor: updatedRes.customerName,
           details: `Rescheduled booking to ${updates.date} (8:00 AM - 8:00 PM).`,
           status: "Confirmed"
         });
-      } else if (updates.status) {
+      } else if (updates.status && updates.status !== 'Cancelled') {
         data.auditHistory.unshift({
           id: `HIST-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
           timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
           action: "Status Update",
           refId: id,
           actor: user.name || "Admin",
-          details: `Updated booking status to ${updates.status}. Payment status: ${updates.paymentStatus || data.reservations[idx].paymentStatus}.`,
+          details: `Updated booking status to ${updates.status}. Payment status: ${updates.paymentStatus || updatedRes.paymentStatus}.`,
           status: updates.status
         });
       }
@@ -1610,6 +1642,15 @@ const MPRStore = {
       }
 
       this.save(data);
+
+      // Dispatch queued cancellation / rejection / refund / reschedule SMS to customer phone
+      pendingSms.forEach(smsPayload => {
+        try {
+          this.sendSms(smsPayload);
+        } catch (smsErr) {
+          console.warn('[SMS Dispatch] Note:', smsErr);
+        }
+      });
 
       // Sync updates to TiDB Cloud
       if (window.MPRApi) {
@@ -1656,6 +1697,79 @@ const MPRStore = {
     return { success: true, message: `Reservation ${id} deleted successfully.` };
   },
 
+  checkAndSendBookingReminders() {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    const data = this.get();
+    const reservations = Array.isArray(data.reservations) ? data.reservations : [];
+    const resortPhone = (data.resort && data.resort.contactPhone) ? data.resort.contactPhone : '(0916) 520 3311';
+
+    const now = new Date();
+    const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const msPerDay = 86400000;
+
+    let sentMap = {};
+    try {
+      sentMap = JSON.parse(localStorage.getItem('mprbms_sent_reminders_v1') || '{}') || {};
+    } catch {
+      sentMap = {};
+    }
+
+    let updated = false;
+    reservations.forEach(res => {
+      if (!res || !res.id || !res.date || !res.phone || res.phone === 'N/A') return;
+      const st = String(res.status || '').toLowerCase();
+      if (st === 'cancelled' || st === 'completed' || st === 'rejected') return;
+
+      const parts = String(res.date).split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return;
+      const resMidnight = new Date(parts[0], parts[1] - 1, parts[2]).getTime();
+      const diffDays = Math.round((resMidnight - todayMidnight) / msPerDay);
+
+      if (diffDays < 0 || diffDays > 3) return;
+      const key = `${res.id}:${res.date}:D${diffDays}`;
+      if (sentMap[key]) return;
+
+      const resortLocation = (data.resort && data.resort.location) ? data.resort.location : 'Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City';
+      const bal = Number(res.balance) || 0;
+      const balLine = bal > 0 ? `\nRemaining Balance: ₱${bal.toLocaleString('en-PH')} (Payable upon check-in)` : '\nPayment Status: Fully Paid (₱0 Balance)';
+
+      let type = 'Booking Reminder';
+      let msg = '';
+      if (diffDays === 0) {
+        type = "Today's Check-In Reminder";
+        msg = `MICHAEL'S PRIVATE RESORT — Today's Check-In Reminder\n\nDear ${res.customerName},\nYour exclusive day-use reservation is TODAY!\n\nReference No.: ${res.id}\nDate: ${res.date}\nSchedule: 8:00 AM - 8:00 PM (12-Hr Exclusive Day Use)${balLine}\nLocation: ${resortLocation}\n\nPlease present this SMS at the gate. Contact: ${resortPhone}`;
+      } else if (diffDays === 1) {
+        type = "Tomorrow's Booking Reminder";
+        msg = `MICHAEL'S PRIVATE RESORT — Tomorrow's Booking Reminder\n\nDear ${res.customerName},\nThis is a courtesy reminder that your exclusive day-use reservation is TOMORROW.\n\nReference No.: ${res.id}\nDate: ${res.date}\nSchedule: 8:00 AM - 8:00 PM (12-Hr Exclusive Day Use)${balLine}\nLocation: ${resortLocation}\n\nWe look forward to welcoming you. Contact: ${resortPhone}`;
+      } else {
+        type = `Upcoming Booking Reminder (${diffDays} Days)`;
+        msg = `MICHAEL'S PRIVATE RESORT — Upcoming Booking Reminder\n\nDear ${res.customerName},\nYour exclusive day-use reservation is coming up in ${diffDays} days.\n\nReference No.: ${res.id}\nDate: ${res.date}\nSchedule: 8:00 AM - 8:00 PM (12-Hr Exclusive Day Use)${balLine}\nLocation: ${resortLocation}\n\nContact: ${resortPhone}`;
+      }
+
+      sentMap[key] = new Date().toISOString();
+      updated = true;
+      try {
+        this.sendSms({
+          recipient: res.customerName,
+          phone: res.phone,
+          type,
+          message: msg,
+          bookingRef: res.id
+        });
+      } catch (err) {
+        console.warn('[Booking Reminder SMS] Note:', err);
+      }
+    });
+
+    if (updated) {
+      try {
+        localStorage.setItem('mprbms_sent_reminders_v1', JSON.stringify(sentMap));
+      } catch {
+        // Ignore quota errors
+      }
+    }
+  },
+
   _syncPromise: null,
   _retryAttempts: 0,
   _retryTimer: null,
@@ -1696,6 +1810,7 @@ const MPRStore = {
       const isOnline = await MPRApi.checkHealth();
       if (!isOnline) {
         console.log('[TiDB Cloud] Backend Gateway waking up or unreachable. Retrying automatically...');
+        this.checkAndSendBookingReminders();
         this._scheduleBackendRetry();
         return false;
       }
@@ -1822,6 +1937,7 @@ const MPRStore = {
       window.dispatchEvent(new CustomEvent('mpr-backend-sync-complete'));
       window.dispatchEvent(new CustomEvent('mpr-data-changed'));
       console.log('[TiDB Cloud] Data synchronized successfully with TiDB Cloud!');
+      this.checkAndSendBookingReminders();
       return true;
     } catch (err) {
       console.warn('[TiDB Cloud] Sync error:', err);

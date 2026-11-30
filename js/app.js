@@ -3333,7 +3333,7 @@ function renderWizardStep5() {
             <div>
               <strong>SMS Notification Dispatched to ${res.phone}</strong>
               <div style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">
-                "MICHAEL'S RESORT: Reservation ${res.id} for ${res.date} (8AM-8PM) is CONFIRMED. Paid: ${formatPHP(res.amountPaid)}. Balance: ${formatPHP(res.balance)}. Thank you!"
+                "MICHAEL'S PRIVATE RESORT — Booking Confirmation: Dear ${res.customerName}, your reservation (${res.id}) for ${res.date} (8:00 AM - 8:00 PM) is confirmed. Paid: ${formatPHP(res.amountPaid)} | Balance: ${formatPHP(res.balance)}. Thank you for choosing Michael's Private Resort."
               </div>
             </div>
           </div>
@@ -4336,6 +4336,7 @@ function executeReservationActionConfirmed() {
 
     MPRStore.updateReservation(id, {
       status: 'Cancelled',
+      isRejected: true,
       paymentStatus: reservation.amountPaid > 0 ? 'Refunded' : 'Cancelled',
       cancellationReason: reason,
       balance: 0
@@ -5461,13 +5462,13 @@ function adminApplySmsTemplate(templateType) {
   const ref = (document.getElementById('admin-sms-booking-ref')?.value || 'MPR-2026').trim();
 
   if (templateType === 'Booking Confirmation') {
-    msgEl.value = `MICHAEL'S PRIVATE RESORT: Hi ${name}! Your reservation (${ref}) is CONFIRMED for 8:00 AM – 8:00 PM (12-Hr Exclusive Day Use). Present this SMS as your Gate Pass upon arrival. Contact: (0916) 520 3311.`;
+    msgEl.value = `MICHAEL'S PRIVATE RESORT — Booking Confirmation\n\nDear ${name},\nYour reservation (${ref}) is confirmed for 8:00 AM - 8:00 PM (12-Hr Exclusive Day Use). Please present this SMS as your Gate Pass upon arrival.\n\nFor assistance, contact (0916) 520 3311.\nThank you for choosing Michael's Private Resort.`;
   } else if (templateType === 'Check-In Reminder') {
-    msgEl.value = `MICHAEL'S PRIVATE RESORT: Friendly reminder for ${name} (${ref}): Your exclusive day-use session starts at 8:00 AM. Our pool, videoke, kitchen & pavilion are ready for your group!`;
+    msgEl.value = `MICHAEL'S PRIVATE RESORT — Check-In Reminder\n\nDear ${name},\nThis is a courtesy reminder for your upcoming reservation (${ref}). Your exclusive day-use session begins at 8:00 AM. Our private pool, videoke, kitchen, and pavilion lounge are ready for your group.\n\nFor assistance, contact (0916) 520 3311.`;
   } else if (templateType === 'Balance Reminder') {
-    msgEl.value = `MICHAEL'S PRIVATE RESORT: Hi ${name}! Reminder for booking ${ref}: Your remaining check-in balance of ₱4,000 is payable upon arrival at the frontdesk (Cash or GCash). Thank you!`;
+    msgEl.value = `MICHAEL'S PRIVATE RESORT — Payment Reminder\n\nDear ${name},\nRegarding reservation ${ref}, please note that your remaining check-in balance of ₱4,000 is payable upon arrival at the front desk via Cash or GCash.\n\nThank you for your cooperation.`;
   } else if (templateType === 'Payment Receipt Notice') {
-    msgEl.value = `MICHAEL'S PRIVATE RESORT: Hi ${name}! We have verified and recorded your payment for booking ${ref}. Your official digital receipt with QR code is now ready in your account.`;
+    msgEl.value = `MICHAEL'S PRIVATE RESORT — Payment Receipt\n\nDear ${name},\nWe confirm that your payment for reservation ${ref} has been verified and recorded. Your official digital receipt is now available in your account.\n\nThank you for choosing Michael's Private Resort.`;
   }
 }
 

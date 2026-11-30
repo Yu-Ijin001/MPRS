@@ -1983,17 +1983,18 @@ function changeCustMonthHome(delta) {
 
 function startCustomerBooking(preSelectedDate = null) {
   const user = MPRStore.getCurrentUser();
-  AppState.bookingWizard.step = 1;
+  const bw = AppState.bookingWizard;
   if (preSelectedDate) {
-    AppState.bookingWizard.selectedDate = preSelectedDate;
+    bw.selectedDate = preSelectedDate;
+  }
+  if (!bw.step || bw.step === 5) {
+    bw.step = 1;
   }
   if (user) {
-    AppState.bookingWizard.customerName = user.name || '';
-    AppState.bookingWizard.phone = user.phone || '';
-    AppState.bookingWizard.email = ''; // Leave blank so customer inputs their email
-  } else {
-    AppState.bookingWizard.email = '';
+    if (!bw.customerName) bw.customerName = user.name || '';
+    if (!bw.phone) bw.phone = user.phone || '';
   }
+  saveBookingWizardDraft();
   switchCustView('cust-book');
 }
 
@@ -2181,6 +2182,12 @@ function saveBookingWizardDraft() {
   } catch (e) { }
 }
 
+function updateBookingField(field, value) {
+  AppState.bookingWizard[field] = value;
+  saveBookingWizardDraft();
+}
+window.updateBookingField = updateBookingField;
+
 function selectBookingDate(dateStr) {
   AppState.bookingWizard.selectedDate = dateStr;
   saveBookingWizardDraft();
@@ -2267,31 +2274,31 @@ function renderWizardStep2() {
       <div class="form-grid">
         <div class="form-group">
           <label class="form-label">Full Name *</label>
-          <input type="text" class="form-input" id="bw-name" value="${bw.customerName}" placeholder="e.g. Juan Dela Cruz" />
+          <input type="text" class="form-input" id="bw-name" value="${bw.customerName}" placeholder="e.g. Juan Dela Cruz" oninput="updateBookingField('customerName', this.value)" />
           <span class="field-error-msg" id="bw-name-error"></span>
         </div>
 
         <div class="form-group">
           <label class="form-label">Mobile Number *</label>
-          <input type="tel" class="form-input" id="bw-phone" value="${bw.phone}" placeholder="e.g. 0917-123-4567" />
+          <input type="tel" class="form-input" id="bw-phone" value="${bw.phone}" placeholder="e.g. 0917-123-4567" oninput="updateBookingField('phone', this.value)" />
           <span class="field-error-msg" id="bw-phone-error"></span>
         </div>
 
         <div class="form-group">
           <label class="form-label">Email Address *</label>
-          <input type="email" class="form-input" id="bw-email" value="${(bw.email && !bw.email.endsWith('.user') && !bw.email.includes('@facebook')) ? bw.email : ''}" placeholder="you@example.com" />
+          <input type="email" class="form-input" id="bw-email" value="${(bw.email && !bw.email.endsWith('.user') && !bw.email.includes('@facebook')) ? bw.email : ''}" placeholder="you@example.com" oninput="updateBookingField('email', this.value)" />
           <span class="field-error-msg" id="bw-email-error"></span>
         </div>
 
         <div class="form-group">
           <label class="form-label">Number of Guests (Max 30) *</label>
-          <input type="number" class="form-input" id="bw-guests" min="1" max="30" value="${bw.guests}" />
+          <input type="number" class="form-input" id="bw-guests" min="1" max="30" value="${bw.guests}" oninput="updateBookingField('guests', parseInt(this.value, 10) || 1)" />
           <span class="field-error-msg" id="bw-guests-error"></span>
         </div>
 
         <div class="form-group col-span-2">
           <label class="form-label">Special Requests (optional)</label>
-          <textarea class="form-textarea" id="bw-notes" rows="2" placeholder="e.g. Birthday celebration, videoke requests, bringing food to cook in kitchen...">${bw.notes}</textarea>
+          <textarea class="form-textarea" id="bw-notes" rows="2" placeholder="e.g. Birthday celebration, videoke requests, bringing food to cook in kitchen..." oninput="updateBookingField('notes', this.value)">${bw.notes}</textarea>
         </div>
       </div>
 

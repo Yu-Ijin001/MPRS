@@ -1984,7 +1984,7 @@ function startInclusionsAutoRotate() {
         nextImg.style.height = '100%';
         nextImg.style.objectFit = 'cover';
         nextImg.style.opacity = '0';
-        nextImg.style.transition = 'opacity 0.85s ease-in-out';
+        nextImg.style.transition = 'opacity 1.4s cubic-bezier(0.4, 0, 0.2, 1)';
         nextImg.style.pointerEvents = 'none';
         wrap.appendChild(nextImg);
 
@@ -2000,7 +2000,7 @@ function startInclusionsAutoRotate() {
           if (nextImg.parentNode === wrap) {
             wrap.removeChild(nextImg);
           }
-        }, 900);
+        }, 1450);
       };
       preloader.src = picked.src;
     });

@@ -420,21 +420,57 @@
         <button class="modal-close-btn" onclick="closeModal('modal-reschedule')">✕</button>
       </div>
       <div class="modal-body">
-        <div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:16px;">
+        <div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:14px;">
           Rescheduling: <strong id="reschedule-ref" style="color:var(--text-title);"></strong><br>
           Current Date: <strong id="reschedule-current-date"></strong>
         </div>
 
-        <div class="form-group" style="margin-bottom:16px;">
-          <label class="form-label">Select New Date *</label>
-          <input type="date" class="form-input" id="reschedule-new-date" required />
-          <span style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">Session remains 8:00 AM - 8:00 PM
-            (12 Hours). Double booking is automatically checked.</span>
+        <div id="reschedule-form-fields">
+          <div class="form-group" style="margin-bottom:14px;">
+            <label class="form-label">Select New Date *</label>
+            <input type="date" class="form-input" id="reschedule-new-date" required />
+            <span style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">Session remains 8:00 AM - 8:00 PM
+              (12 Hours). Double booking is automatically checked.</span>
+          </div>
+
+          <div class="form-group" style="margin-bottom:14px;">
+            <label class="form-label">Reason for Rescheduling *</label>
+            <select class="form-input" id="reschedule-reason-select" onchange="toggleCustomReasonField('reschedule')">
+              <option value="">— Select a reason —</option>
+              <option value="Change of schedule / availability">Change of schedule / availability</option>
+              <option value="Family or personal emergency">Family or personal emergency</option>
+              <option value="Inclement weather / typhoon">Inclement weather / typhoon</option>
+              <option value="Work or school conflict">Work or school conflict</option>
+              <option value="Other">Other (Specify your own reason)</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="reschedule-custom-reason-wrap" style="display:none; margin-bottom:14px;">
+            <label class="form-label">Please specify your reason *</label>
+            <textarea class="form-textarea" id="reschedule-custom-reason" rows="2"
+              placeholder="Enter your reason for rescheduling..."></textarea>
+          </div>
+
+          <div id="reschedule-review-note"
+            style="background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:10px 12px; font-size:0.8rem; color:#92400e;">
+            <strong>Admin Review Required:</strong> Your reschedule request will be reviewed by our resort admin before the new date is confirmed.
+          </div>
+        </div>
+
+        <div id="reschedule-confirm-box"
+          style="display:none; background:#f8fafc; border:1px solid var(--border-light); border-radius:8px; padding:14px; font-size:0.86rem; color:var(--text-body);">
+          <strong style="display:block; margin-bottom:8px; color:var(--text-title);">Confirm Reschedule Request</strong>
+          <p id="reschedule-confirm-summary" style="margin:0 0 8px 0;"></p>
+          <p style="margin:0; font-size:0.78rem; color:var(--text-muted);">Are you sure you want to submit this reschedule request for admin review?</p>
         </div>
       </div>
-      <div class="modal-footer">
-        <button class="btn-secondary" onclick="closeModal('modal-reschedule')">Cancel</button>
-        <button class="btn-primary" onclick="submitReschedule()">Confirm Reschedule</button>
+      <div class="modal-footer" id="reschedule-footer-step1">
+        <button class="btn-secondary" onclick="closeModal('modal-reschedule')">Close</button>
+        <button class="btn-primary" onclick="submitReschedule()">Review &amp; Submit</button>
+      </div>
+      <div class="modal-footer" id="reschedule-footer-step2" style="display:none;">
+        <button class="btn-secondary" onclick="setRescheduleStep(1)">Go Back</button>
+        <button class="btn-primary" onclick="confirmAndSubmitReschedule()">Yes, Submit Reschedule Request</button>
       </div>
     </div>
   </div>
@@ -447,26 +483,51 @@
         <button class="modal-close-btn" onclick="closeModal('modal-cancel')">✕</button>
       </div>
       <div class="modal-body">
-        <p style="font-size:0.88rem; color:var(--text-body); margin-bottom:16px;">
-          Are you sure you want to cancel reservation <strong id="cancel-ref"></strong>?
+        <p style="font-size:0.88rem; color:var(--text-body); margin-bottom:14px;">
+          Requesting cancellation for reservation <strong id="cancel-ref"></strong>.
         </p>
 
-        <div class="form-group" style="margin-bottom:16px;">
-          <label class="form-label">Cancellation Reason (Optional)</label>
-          <textarea class="form-textarea" id="cancel-reason" rows="2"
-            placeholder="e.g. Inclement weather, customer emergency..."></textarea>
+        <div id="cancel-form-fields">
+          <div class="form-group" style="margin-bottom:14px;">
+            <label class="form-label">Reason for Cancellation *</label>
+            <select class="form-input" id="cancel-reason-select" onchange="toggleCustomReasonField('cancel')">
+              <option value="">— Select a reason —</option>
+              <option value="Change of plans / schedule conflict">Change of plans / schedule conflict</option>
+              <option value="Family or personal emergency">Family or personal emergency</option>
+              <option value="Inclement weather / safety concern">Inclement weather / safety concern</option>
+              <option value="Medical or health reason">Medical or health reason</option>
+              <option value="Found an alternative venue">Found an alternative venue</option>
+              <option value="Other">Other (Specify your own reason)</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="cancel-custom-reason-wrap" style="display:none; margin-bottom:14px;">
+            <label class="form-label">Please specify your reason *</label>
+            <textarea class="form-textarea" id="cancel-reason" rows="2"
+              placeholder="Enter your reason for cancelling..."></textarea>
+          </div>
+
+          <div
+            style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:10px 12px; font-size:0.8rem; color:#991b1b;">
+            <strong>Admin Review Required:</strong> Your cancellation request will be reviewed first by our resort admin to confirm the cancellation and process any eligible refund.
+          </div>
         </div>
 
-        <div
-          style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:12px; font-size:0.8rem; color:#991b1b;">
-          <strong>Automatic Action:</strong> The reserved calendar date will be reopened for other customers, status
-          updated to Cancelled, payment marked Refunded, and an SMS alert will be triggered.
+        <div id="cancel-confirm-box"
+          style="display:none; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:14px; font-size:0.86rem; color:#7f1d1d;">
+          <strong style="display:block; margin-bottom:8px;">Are you sure you want to cancel this reservation?</strong>
+          <p id="cancel-confirm-summary" style="margin:0 0 8px 0;"></p>
+          <p style="margin:0; font-size:0.78rem;">Once confirmed by the admin, your reserved date will be reopened and any eligible refund will be processed.</p>
         </div>
       </div>
-      <div class="modal-footer">
+      <div class="modal-footer" id="cancel-footer-step1">
         <button class="btn-secondary" onclick="closeModal('modal-cancel')">Keep Booking</button>
         <button class="btn-primary" style="background:#dc2626;" onclick="submitCancellation()">Proceed with
           Cancellation</button>
+      </div>
+      <div class="modal-footer" id="cancel-footer-step2" style="display:none;">
+        <button class="btn-secondary" onclick="setCancelStep(1)">Go Back</button>
+        <button class="btn-primary" style="background:#dc2626;" onclick="confirmAndSubmitCancellation()">Yes, Request Cancellation</button>
       </div>
     </div>
   </div>

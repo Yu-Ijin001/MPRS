@@ -3418,7 +3418,11 @@ function renderCustomerReservations(container) {
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 Download
               </button>
-              ${['Confirmed', 'Pending'].includes(r.status) ? `
+              ${r.pendingAction === 'cancellation_requested' ? `
+                <span class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; padding:6px 10px;">⏳ Cancellation Pending Admin Review</span>
+              ` : r.pendingAction === 'reschedule_requested' ? `
+                <span class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; padding:6px 10px;">⏳ Reschedule Pending (${formatDateDisplay(r.requestedDate)})</span>
+              ` : (['Confirmed', 'Pending'].includes(r.status) ? `
                 <button class="btn-secondary" style="font-size:0.85rem;" onclick="openRescheduleModal('${r.id}')">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
                   Reschedule
@@ -3426,7 +3430,7 @@ function renderCustomerReservations(container) {
                 <button class="btn-secondary" style="font-size:0.85rem; color:#b91c1c; border-color:#f8c9c9;" onclick="openCancelModal('${r.id}')">
                   Cancel
                 </button>
-              ` : ''}
+              ` : '')}
             </div>
           </div>
         `).join('')}
@@ -4122,14 +4126,24 @@ function renderAdminReservations(container) {
                   </select>
                 </td>
                 <td style="width:235px; vertical-align:middle;">
-                  <div style="display:flex; gap:6px; align-items:center; min-height:28px;">
+                  ${r.pendingAction ? `
+                    <div style="margin-bottom:6px; padding:4px 8px; border-radius:6px; background:#fef3c7; border:1px solid #fde68a; font-size:0.72rem; color:#92400e;">
+                      <strong>${r.pendingAction === 'reschedule_requested' ? `⏳ Reschedule → ${formatDateDisplay(r.requestedDate)}` : '⏳ Cancel Request'}</strong>
+                      ${r.requestedReason ? `<div style="margin-top:2px; opacity:0.9;">Reason: ${r.requestedReason}</div>` : ''}
+                    </div>
+                  ` : ''}
+                  <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; min-height:28px;">
+                    ${r.pendingAction ? `
+                      <button class="btn-primary" style="padding:4px 8px; font-size:0.75rem;" onclick="adminReviewCustomerRequest('${r.id}', 'approve')">Approve Req</button>
+                      <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem; color:#b91c1c;" onclick="adminReviewCustomerRequest('${r.id}', 'decline')">Decline Req</button>
+                    ` : ''}
                     <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" title="View Details" onclick="openReservationDetailModal('${r.id}')">View</button>
                     <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" title="Receipt" onclick="viewDigitalReceipt('${r.id}')">Receipt</button>
                     ${r.status === 'Pending' ? `
                       <button class="btn-primary" style="padding:4px 8px; font-size:0.75rem;" title="Accept Reservation" onclick="adminConfirmReservation('${r.id}')">Accept</button>
                       <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem; color:#b91c1c;" title="Reject Reservation" onclick="adminRejectReservation('${r.id}')">Reject</button>
                     ` : ''}
-                    ${r.status === 'Confirmed' ? `
+                    ${r.status === 'Confirmed' && !r.pendingAction ? `
                       <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" title="Reschedule" onclick="openRescheduleModal('${r.id}')">Reschedule</button>
                     ` : ''}
                     ${r.status === 'Cancelled' || r.status === 'Completed' ? `
@@ -6898,7 +6912,53 @@ function openReservationDetailModal(id) {
   openModal('modal-res-detail');
 }
 
-// 3. Reschedule Modal
+function adminReviewCustomerRequest(id, decision) {
+  if (!requireAdminAuthentication()) return;
+  const result = MPRStore.reviewReservationRequest(id, decision);
+  if (!result || !result.success) {
+    showToast((result && result.message) || 'Could not process request.', '!');
+    return;
+  }
+  showToast(result.message, decision === 'approve' ? '✓' : 'ℹ');
+  const contentArea = document.getElementById('admin-content-area');
+  const prevScroll = contentArea ? contentArea.scrollTop : 0;
+  renderAdminView();
+  if (contentArea) contentArea.scrollTop = prevScroll;
+}
+
+// 3. Reschedule & Cancel Modals (Reason + 2-Step Confirmation + Admin Review)
+function toggleCustomReasonField(kind) {
+  const selectEl = document.getElementById(kind === 'reschedule' ? 'reschedule-reason-select' : 'cancel-reason-select');
+  const wrapEl = document.getElementById(kind === 'reschedule' ? 'reschedule-custom-reason-wrap' : 'cancel-custom-reason-wrap');
+  if (!selectEl || !wrapEl) return;
+  wrapEl.style.display = selectEl.value === 'Other' ? 'block' : 'none';
+}
+
+function getSelectedModalReason(kind) {
+  const selectEl = document.getElementById(kind === 'reschedule' ? 'reschedule-reason-select' : 'cancel-reason-select');
+  const textEl = document.getElementById(kind === 'reschedule' ? 'reschedule-custom-reason' : 'cancel-reason');
+  if (!selectEl || !selectEl.value) return '';
+  if (selectEl.value === 'Other') {
+    return textEl ? textEl.value.trim() : '';
+  }
+  return selectEl.value;
+}
+
+function setModalConfirmStep(kind, step) {
+  const fieldsEl = document.getElementById(`${kind}-form-fields`);
+  const confirmEl = document.getElementById(`${kind}-confirm-box`);
+  const footer1 = document.getElementById(`${kind}-footer-step1`);
+  const footer2 = document.getElementById(`${kind}-footer-step2`);
+  const isConfirm = step === 2;
+  if (fieldsEl) fieldsEl.style.display = isConfirm ? 'none' : 'block';
+  if (confirmEl) confirmEl.style.display = isConfirm ? 'block' : 'none';
+  if (footer1) footer1.style.display = isConfirm ? 'none' : 'flex';
+  if (footer2) footer2.style.display = isConfirm ? 'flex' : 'none';
+}
+
+function setRescheduleStep(step) { setModalConfirmStep('reschedule', step); }
+function setCancelStep(step) { setModalConfirmStep('cancel', step); }
+
 let currentRescheduleId = null;
 function openRescheduleModal(id) {
   if (!requireReservationAccess(id, { type: 'reschedule', reservationId: id })) return;
@@ -6910,6 +6970,12 @@ function openRescheduleModal(id) {
   document.getElementById('reschedule-ref').innerText = `${res.id} (${res.customerName})`;
   document.getElementById('reschedule-current-date').innerText = formatDateDisplay(res.date);
   document.getElementById('reschedule-new-date').value = '';
+  const sel = document.getElementById('reschedule-reason-select');
+  const custom = document.getElementById('reschedule-custom-reason');
+  if (sel) sel.value = '';
+  if (custom) custom.value = '';
+  toggleCustomReasonField('reschedule');
+  setRescheduleStep(1);
 
   openModal('modal-reschedule');
 }
@@ -6928,18 +6994,45 @@ function submitReschedule() {
     return;
   }
 
-  // Prevent double booking
   if (MPRStore.isDateBooked(newDate, currentRescheduleId)) {
     showToast('This date is already reserved by another guest. Please choose another date.', '!');
     return;
   }
 
-  MPRStore.updateReservation(currentRescheduleId, { date: newDate });
-  closeModal('modal-reschedule');
-  showToast(`Reservation ${currentRescheduleId} successfully rescheduled to ${formatDateDisplay(newDate)}. SMS sent!`, '✓');
+  const reason = getSelectedModalReason('reschedule');
+  if (!reason) {
+    showToast('Please select or enter a reason for rescheduling.', '!');
+    return;
+  }
 
-  if (AppState.currentPortal === 'customer') renderCustomerView();
-  else renderAdminView();
+  const summaryEl = document.getElementById('reschedule-confirm-summary');
+  if (summaryEl) {
+    summaryEl.innerText = `Reservation ${currentRescheduleId} → New Date: ${formatDateDisplay(newDate)} | Reason: ${reason}`;
+  }
+  setRescheduleStep(2);
+}
+
+function confirmAndSubmitReschedule() {
+  if (!requireReservationAccess(currentRescheduleId, { type: 'reschedule', reservationId: currentRescheduleId })) return;
+  const newDate = document.getElementById('reschedule-new-date').value;
+  const reason = getSelectedModalReason('reschedule');
+  if (!newDate || !reason) return;
+
+  if (AppState.currentPortal === 'admin') {
+    MPRStore.updateReservation(currentRescheduleId, { date: newDate });
+    closeModal('modal-reschedule');
+    showToast(`Reservation ${currentRescheduleId} rescheduled to ${formatDateDisplay(newDate)}. SMS sent!`, '✓');
+    renderAdminView();
+  } else {
+    MPRStore.requestReservationChange(currentRescheduleId, {
+      type: 'reschedule',
+      requestedDate: newDate,
+      reason
+    });
+    closeModal('modal-reschedule');
+    showToast(`Reschedule request for ${currentRescheduleId} submitted for admin review!`, 'ℹ');
+    renderCustomerView();
+  }
 }
 
 // 4. Cancel Modal
@@ -6952,22 +7045,42 @@ function openCancelModal(id) {
   if (!res) return;
 
   document.getElementById('cancel-ref').innerText = `${res.id} (${res.customerName} - ${formatDateDisplay(res.date)})`;
+  const sel = document.getElementById('cancel-reason-select');
+  const custom = document.getElementById('cancel-reason');
+  if (sel) sel.value = '';
+  if (custom) custom.value = '';
+  toggleCustomReasonField('cancel');
+  setCancelStep(1);
   openModal('modal-cancel');
 }
 
 function submitCancellation() {
   if (!requireReservationAccess(currentCancelId, { type: 'cancel', reservationId: currentCancelId })) return;
-  const reason = document.getElementById('cancel-reason').value.trim() || 'Customer requested cancellation';
+  const reason = getSelectedModalReason('cancel');
+  if (!reason) {
+    showToast('Please select or enter a reason for cancellation.', '!');
+    return;
+  }
 
-  MPRStore.updateReservation(currentCancelId, {
-    status: 'Cancelled',
-    paymentStatus: 'Refunded',
-    cancellationReason: reason,
-    balance: 0
+  const summaryEl = document.getElementById('cancel-confirm-summary');
+  if (summaryEl) {
+    summaryEl.innerText = `Reservation ${currentCancelId} | Reason: ${reason}`;
+  }
+  setCancelStep(2);
+}
+
+function confirmAndSubmitCancellation() {
+  if (!requireReservationAccess(currentCancelId, { type: 'cancel', reservationId: currentCancelId })) return;
+  const reason = getSelectedModalReason('cancel');
+  if (!reason) return;
+
+  MPRStore.requestReservationChange(currentCancelId, {
+    type: 'cancel',
+    reason
   });
 
   closeModal('modal-cancel');
-  showToast(`Reservation ${currentCancelId} has been CANCELLED and refunded. SMS notification dispatched!`, 'ℹ');
+  showToast(`Cancellation request for ${currentCancelId} submitted for admin review!`, 'ℹ');
 
   if (AppState.currentPortal === 'customer') renderCustomerView();
   else renderAdminView();

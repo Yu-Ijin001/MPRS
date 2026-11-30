@@ -1689,6 +1689,157 @@ const MPRStore = {
     return null;
   },
 
+  requestReservationChange(id, { type, reason, requestedDate = null }) {
+    const data = this.get();
+    const idx = data.reservations.findIndex(r => r.id === id);
+    if (idx === -1) return null;
+
+    const res = data.reservations[idx];
+    const isReschedule = type === 'reschedule';
+    const pendingAction = isReschedule ? 'reschedule_requested' : 'cancellation_requested';
+    const resortPhone = (data.resort && data.resort.contactPhone) ? data.resort.contactPhone : '(0916) 520 3311';
+    const nowStr = new Date().toISOString().replace('T', ' ').substring(0, 16);
+
+    data.reservations[idx] = {
+      ...res,
+      pendingAction,
+      requestedDate: isReschedule ? requestedDate : null,
+      requestedReason: reason,
+      requestedAt: nowStr
+    };
+
+    if (!data.adminAlerts) data.adminAlerts = [];
+    if (!data.auditHistory) data.auditHistory = [];
+
+    data.adminAlerts.unshift({
+      id: `ALT-${Date.now()}`,
+      title: isReschedule ? 'Reschedule Request' : 'Cancellation Request',
+      message: isReschedule
+        ? `${res.customerName} (${id}) requested reschedule from ${res.date} to ${requestedDate}. Reason: ${reason}`
+        : `${res.customerName} (${id}) requested cancellation for ${res.date}. Reason: ${reason}`,
+      time: 'Just now',
+      type: isReschedule ? 'info' : 'cancel',
+      unread: true
+    });
+
+    data.auditHistory.unshift({
+      id: `HIST-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
+      timestamp: nowStr,
+      action: isReschedule ? 'Reschedule Requested' : 'Cancellation Requested',
+      refId: id,
+      actor: res.customerName,
+      details: isReschedule
+        ? `Requested reschedule to ${requestedDate}. Reason: ${reason}. Pending admin review.`
+        : `Requested cancellation for ${res.date}. Reason: ${reason}. Pending admin review.`,
+      status: 'Pending Review'
+    });
+
+    this.save(data);
+
+    if (res.phone && res.phone !== 'N/A') {
+      const ackMsg = isReschedule
+        ? `MICHAEL'S PRIVATE RESORT - Reschedule Request Received\nDear ${res.customerName},\nYour request to move reservation (${id}) to ${requestedDate} is now under admin review.\nInfo: ${resortPhone}`
+        : `MICHAEL'S PRIVATE RESORT - Cancellation Request Received\nDear ${res.customerName},\nYour cancellation request for reservation (${id}) on ${res.date} is now under admin review.\nInfo: ${resortPhone}`;
+      try {
+        this.sendCustomSms({
+          recipient: res.customerName,
+          phone: res.phone,
+          type: isReschedule ? 'Reschedule Request' : 'Cancellation Request',
+          message: ackMsg,
+          bookingRef: id
+        });
+      } catch (err) {
+        console.warn('[Request SMS] Note:', err);
+      }
+    }
+
+    return data.reservations[idx];
+  },
+
+  reviewReservationRequest(id, decision) {
+    const data = this.get();
+    const idx = data.reservations.findIndex(r => r.id === id);
+    if (idx === -1) return { success: false, message: 'Reservation not found.' };
+
+    const res = data.reservations[idx];
+    const actionType = res.pendingAction;
+    if (!actionType) return { success: false, message: 'No pending request on this reservation.' };
+
+    const isApprove = decision === 'approve';
+    const isReschedule = actionType === 'reschedule_requested';
+    const resortPhone = (data.resort && data.resort.contactPhone) ? data.resort.contactPhone : '(0916) 520 3311';
+    const reason = res.requestedReason || 'Reviewed by administrator';
+    const targetDate = res.requestedDate;
+
+    if (isApprove && isReschedule) {
+      if (!targetDate || this.isDateBooked(targetDate, id)) {
+        return { success: false, message: `Requested date ${targetDate || ''} is no longer available.` };
+      }
+      const updated = this.updateReservation(id, {
+        date: targetDate,
+        pendingAction: null,
+        requestedDate: null,
+        requestedReason: null,
+        requestedAt: null
+      });
+      return { success: true, reservation: updated, message: `Reschedule request for ${id} approved (${targetDate}). SMS sent!` };
+    }
+
+    if (isApprove && !isReschedule) {
+      const prevPaid = Number(res.amountPaid) || 0;
+      const updated = this.updateReservation(id, {
+        status: 'Cancelled',
+        paymentStatus: prevPaid > 0 ? 'Refunded' : 'Cancelled',
+        cancellationReason: reason,
+        balance: 0,
+        pendingAction: null,
+        requestedDate: null,
+        requestedReason: null,
+        requestedAt: null
+      });
+      return { success: true, reservation: updated, message: `Cancellation request for ${id} approved. SMS sent!` };
+    }
+
+    // Declined by Admin: clear pending request and notify customer
+    data.reservations[idx] = {
+      ...res,
+      pendingAction: null,
+      requestedDate: null,
+      requestedReason: null,
+      requestedAt: null
+    };
+    if (!data.auditHistory) data.auditHistory = [];
+    data.auditHistory.unshift({
+      id: `HIST-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
+      timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
+      action: isReschedule ? 'Reschedule Request Declined' : 'Cancellation Request Declined',
+      refId: id,
+      actor: (this.getCurrentUser()?.name) || 'Admin',
+      details: `Declined ${isReschedule ? 'reschedule' : 'cancellation'} request for ${id}. Booking remains active on ${res.date}.`,
+      status: res.status
+    });
+    this.save(data);
+
+    if (res.phone && res.phone !== 'N/A') {
+      const decMsg = isReschedule
+        ? `MICHAEL'S PRIVATE RESORT - Reschedule Request Declined\nDear ${res.customerName},\nYour request to move reservation (${id}) to ${targetDate} was not approved. Your booking remains on ${res.date}.\nInfo: ${resortPhone}`
+        : `MICHAEL'S PRIVATE RESORT - Cancellation Request Declined\nDear ${res.customerName},\nYour cancellation request for reservation (${id}) on ${res.date} was not approved. Your booking remains active.\nInfo: ${resortPhone}`;
+      try {
+        this.sendCustomSms({
+          recipient: res.customerName,
+          phone: res.phone,
+          type: isReschedule ? 'Reschedule Declined' : 'Cancellation Declined',
+          message: decMsg,
+          bookingRef: id
+        });
+      } catch (err) {
+        console.warn('[Decline Request SMS] Note:', err);
+      }
+    }
+
+    return { success: true, reservation: data.reservations[idx], message: `Request for ${id} declined. Customer notified via SMS.` };
+  },
+
   deleteReservation(id) {
     const user = this.getCurrentUser();
     if (!user || user.role !== 'admin') {
@@ -1849,25 +2000,34 @@ const MPRStore = {
       // 1. Sync live reservations from TiDB Cloud
       const resResult = await MPRApi.getReservations();
       if (resResult.ok && Array.isArray(resResult.data)) {
-        const liveReservations = resResult.data.map(r => ({
-          id: r.id,
-          userId: r.userId,
-          customerName: r.customerName,
-          phone: r.phone,
-          email: r.email,
-          date: r.date,
-          timeSlot: r.sessionHours || '8:00 AM – 8:00 PM (12 Hours)',
-          guests: r.guestCount,
-          notes: r.specialRequests || '',
-          totalAmount: r.totalAmount,
-          amountPaid: r.amountPaid,
-          balance: r.balance,
-          paymentMethod: r.paymentMethod,
-          paymentStatus: r.paymentStatus,
-          status: r.status,
-          receiptId: `RCPT-${(r.id || '').replace('MPR-', '')}`,
-          createdAt: r.createdAt
-        }));
+        const existingMap = new Map((data.reservations || []).map(item => [item.id, item]));
+        const liveReservations = resResult.data.map(r => {
+          const prev = existingMap.get(r.id);
+          const keepPending = prev && prev.pendingAction && r.status !== 'Cancelled' && r.status !== 'Completed';
+          return {
+            id: r.id,
+            userId: r.userId,
+            customerName: r.customerName,
+            phone: r.phone,
+            email: r.email,
+            date: r.date,
+            timeSlot: r.sessionHours || '8:00 AM – 8:00 PM (12 Hours)',
+            guests: r.guestCount,
+            notes: r.specialRequests || '',
+            totalAmount: r.totalAmount,
+            amountPaid: r.amountPaid,
+            balance: r.balance,
+            paymentMethod: r.paymentMethod,
+            paymentStatus: r.paymentStatus,
+            status: r.status,
+            receiptId: `RCPT-${(r.id || '').replace('MPR-', '')}`,
+            createdAt: r.createdAt,
+            pendingAction: keepPending ? prev.pendingAction : null,
+            requestedDate: keepPending ? prev.requestedDate : null,
+            requestedReason: keepPending ? prev.requestedReason : null,
+            requestedAt: keepPending ? prev.requestedAt : null
+          };
+        });
         data.reservations = liveReservations;
       }
 

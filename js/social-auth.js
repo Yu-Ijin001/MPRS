@@ -39,6 +39,23 @@ if (typeof window.FB !== 'undefined') {
   initFacebookSDK();
 }
 
+function isMobileOAuthBrowser() {
+  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent || '')
+    || (typeof window !== 'undefined' && window.innerWidth <= 768);
+}
+
+function redirectSameTabOAuth(authUrl) {
+  try {
+    if (typeof AppState !== 'undefined' && AppState && AppState.currentCustView) {
+      sessionStorage.setItem('mpr_oauth_return_view', AppState.currentCustView);
+    }
+    if (typeof saveBookingWizardDraft === 'function') {
+      saveBookingWizardDraft();
+    }
+  } catch (e) { }
+  window.location.href = authUrl;
+}
+
 // -----------------------------------------------------------------------------
 // 2. Helper: Open Centered Popup Window
 // -----------------------------------------------------------------------------
@@ -85,7 +102,16 @@ async function startSocialLogin(providerName = 'google') {
         }
       }
 
-      // Approach A: Direct Google Identity Services (GIS) Token Client
+      const redirectUri = window.location.origin + window.location.pathname;
+      const googleAuthUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(GOOGLE_CLIENT_ID)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token&scope=${encodeURIComponent('openid email profile')}&prompt=select_account&state=mpr_google`;
+
+      // On mobile browsers (or narrow mobile view), use same-tab OAuth redirect so popup blockers never break Google Sign-In
+      if (isMobileOAuthBrowser()) {
+        redirectSameTabOAuth(googleAuthUrl);
+        return;
+      }
+
+      // Approach A: Direct Google Identity Services (GIS) Token Client (Desktop)
       if (window.google && window.google.accounts && window.google.accounts.oauth2) {
         await new Promise((resolve) => {
           const tokenClient = window.google.accounts.oauth2.initTokenClient({
@@ -127,12 +153,11 @@ async function startSocialLogin(providerName = 'google') {
         return;
       }
 
-      // Approach B: Direct Google OAuth 2.0 Popup Fallback (if GIS script is still loading)
-      const redirectUri = window.location.origin + window.location.pathname;
-      const googleAuthUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(GOOGLE_CLIENT_ID)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token&scope=${encodeURIComponent('openid email profile')}&prompt=select_account&state=mpr_google`;
+      // Approach B: Direct Google OAuth 2.0 Popup Fallback (or same-tab redirect if popup blocked)
       const gPopup = openOAuthPopup(googleAuthUrl, 'GoogleLogin', 550, 650);
       if (!gPopup) {
-        throw new Error('Google Login popup was blocked by your browser. Please allow popups for this site.');
+        redirectSameTabOAuth(googleAuthUrl);
+        return;
       }
 
       await new Promise((resolve) => {
@@ -174,12 +199,17 @@ async function startSocialLogin(providerName = 'google') {
         return;
       }
 
-      // Open the Meta OAuth dialog immediately (no JSSDK re-init delay or JSSDK toggle requirement)
+      // Open Meta OAuth dialog (use same-tab redirect on mobile or if popup is blocked)
       const redirectUri = window.location.origin + window.location.pathname;
       const fbAuthUrl = `https://www.facebook.com/v20.0/dialog/oauth?client_id=${META_APP_ID}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=token&scope=public_profile`;
+      if (isMobileOAuthBrowser()) {
+        redirectSameTabOAuth(fbAuthUrl);
+        return;
+      }
       const popup = openOAuthPopup(fbAuthUrl, 'FacebookLogin', 600, 650);
       if (!popup) {
-        throw new Error('Facebook Login popup was blocked by your browser. Please allow popups for this site.');
+        redirectSameTabOAuth(fbAuthUrl);
+        return;
       }
 
       await new Promise((resolve) => {
@@ -273,6 +303,13 @@ async function startSocialLogin(providerName = 'google') {
           if (typeof completeSocialLogin === 'function') {
             await completeSocialLogin(googleProfile);
           }
+          const retView = sessionStorage.getItem('mpr_oauth_return_view');
+          if (retView) {
+            sessionStorage.removeItem('mpr_oauth_return_view');
+            if (typeof switchCustView === 'function' && retView !== 'cust-home') {
+              switchCustView(retView);
+            }
+          }
         }
       })
       .catch(err => console.warn('[Google OAuth Callback] Notice:', err));
@@ -299,6 +336,13 @@ async function startSocialLogin(providerName = 'google') {
         }
         if (typeof completeSocialLogin === 'function') {
           await completeSocialLogin(fbProfile);
+        }
+        const retView = sessionStorage.getItem('mpr_oauth_return_view');
+        if (retView) {
+          sessionStorage.removeItem('mpr_oauth_return_view');
+          if (typeof switchCustView === 'function' && retView !== 'cust-home') {
+            switchCustView(retView);
+          }
         }
       }
     })

@@ -1793,18 +1793,16 @@ function renderCustomerHome(container) {
       const googleMapsEmbedUrl = `https://maps.google.com/maps?q=${embedQuery}&ll=${exactCoords}&t=&z=18&ie=UTF8&iwloc=B&output=embed`;
 
       return `
-    <section class="home-calendar-section" id="availability-section" style="padding:44px 24px; border-top:1px solid var(--border-light); border-bottom:1px solid var(--border-light);">
-      <div class="section-head" style="text-align:center; max-width:780px; margin:0 auto 28px;">
-        <div class="section-tag" style="background:#dcfce7; color:#15803d;">📅 Live Schedule &amp; 📍 Exact Pin Location</div>
-        <h2 class="section-title">Availability Calendar &amp; Resort Location</h2>
-        <p class="section-desc">Check real-time open dates and view our exact pinned location in Palmera Spring 4, Caloocan City side by side.</p>
+    <section class="home-calendar-section" id="availability-section" style="padding:48px 24px; border-top:1px solid var(--border-light); border-bottom:1px solid var(--border-light);">
+      <div class="section-head" style="text-align:center; max-width:720px; margin:0 auto 28px;">
+        <div class="section-tag" style="background:#dcfce7; color:#15803d;">📅 Live Schedule</div>
+        <h2 class="section-title">Availability Calendar</h2>
+        <p class="section-desc">Check real-time open dates for your exclusive 12-hour day-use stay (8:00 AM – 8:00 PM).</p>
       </div>
 
-      <div class="home-cal-location-grid" style="max-width:1420px; width:95%; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fit, minmax(440px, 1fr)); gap:32px; align-items:stretch;">
-        <!-- Left Card: Live Availability Calendar -->
+      <div style="max-width:780px; width:100%; margin:0 auto;">
         <div class="home-cal-card" style="width:100%; max-width:100%; margin:0; border-radius:18px; border:1px solid var(--border-medium); padding:26px 28px; box-shadow:0 8px 30px rgba(0,0,0,0.06); display:flex; flex-direction:column; justify-content:space-between; box-sizing:border-box;">
           <div>
-            <!-- Unified Card Header matching Right Card -->
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding-bottom:14px; margin-bottom:16px; border-bottom:1px solid var(--border-light);">
               <div style="display:flex; align-items:center; gap:10px;">
                 <div style="width:40px; height:40px; border-radius:10px; background:#dcfce7; color:#15803d; display:flex; align-items:center; justify-content:center; flex-shrink:0; border:1px solid #86efac;">
@@ -1860,55 +1858,60 @@ function renderCustomerHome(container) {
             </button>
           </div>
         </div>
+      </div>
+    </section>
 
-        <!-- Right Card: Interactive Google Maps Pin Location -->
-        <div class="home-cal-card" id="resort-location-section" style="width:100%; max-width:100%; margin:0; border-radius:18px; border:1px solid var(--border-medium); padding:26px 28px; box-shadow:0 8px 30px rgba(0,0,0,0.06); display:flex; flex-direction:column; justify-content:space-between; box-sizing:border-box;">
-          <div style="flex:1; display:flex; flex-direction:column;">
-            <!-- Unified Card Header matching Left Card -->
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding-bottom:14px; margin-bottom:16px; border-bottom:1px solid var(--border-light);">
-              <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-                <a href="${googleMapsPinUrl}" target="_blank" rel="noopener noreferrer" title="Click to open pin in Google Maps" style="width:40px; height:40px; border-radius:10px; background:#dcfce7; color:#15803d; display:flex; align-items:center; justify-content:center; flex-shrink:0; text-decoration:none; border:1px solid #86efac;">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+    <!-- Separated Wide Resort Location Section Below -->
+    <section class="home-location-section" id="resort-location-section" style="padding:48px 24px; border-bottom:1px solid var(--border-light);">
+      <div class="section-head" style="text-align:center; max-width:780px; margin:0 auto 28px;">
+        <div class="section-tag" style="background:#dcfce7; color:#15803d;">📍 Exact Pin Location</div>
+        <h2 class="section-title">Resort Location</h2>
+        <p class="section-desc">Find us easily at Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City.</p>
+      </div>
+
+      <div style="max-width:1280px; width:96%; margin:0 auto;">
+        <div class="home-cal-card" style="width:100%; max-width:100%; margin:0; border-radius:18px; border:1px solid var(--border-medium); padding:26px 28px; box-shadow:0 8px 30px rgba(0,0,0,0.06); display:flex; flex-direction:column; box-sizing:border-box;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding-bottom:14px; margin-bottom:16px; border-bottom:1px solid var(--border-light);">
+            <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+              <a href="${googleMapsPinUrl}" target="_blank" rel="noopener noreferrer" title="Click to open pin in Google Maps" style="width:40px; height:40px; border-radius:10px; background:#dcfce7; color:#15803d; display:flex; align-items:center; justify-content:center; flex-shrink:0; text-decoration:none; border:1px solid #86efac;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              </a>
+              <div style="min-width:0;">
+                <a href="${googleMapsPinUrl}" target="_blank" rel="noopener noreferrer" style="font-weight:800; font-size:0.98rem; color:var(--text-title); text-decoration:none; display:block;">
+                  Michael's Private Resort
                 </a>
-                <div style="min-width:0;">
-                  <a href="${googleMapsPinUrl}" target="_blank" rel="noopener noreferrer" style="font-weight:800; font-size:0.98rem; color:var(--text-title); text-decoration:none; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                    Michael's Private Resort
-                  </a>
-                  <div style="font-size:0.78rem; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Palmera Spring 4, Caloocan City</div>
-                </div>
+                <div style="font-size:0.78rem; color:var(--text-muted);">Palmera Spring 4, Caloocan City</div>
               </div>
-              <a href="${googleMapsPinUrl}" target="_blank" rel="noopener noreferrer" style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:#15803d; background:#dcfce7; padding:4px 10px; border-radius:99px; border:1px solid #86efac; text-decoration:none;">Verified Pin ↗</a>
+            </div>
+            <a href="${googleMapsPinUrl}" target="_blank" rel="noopener noreferrer" style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:#15803d; background:#dcfce7; padding:4px 10px; border-radius:99px; border:1px solid #86efac; text-decoration:none;">Verified Pin ↗</a>
+          </div>
+
+          <div class="calendar-widget" style="padding:14px; border-radius:14px;">
+            <div style="position:relative; width:100%; height:420px; border-radius:10px; overflow:hidden; border:1px solid var(--border-light); background:#e2e8f0;">
+              <iframe
+                title="Michael's Private Resort, Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City"
+                src="${googleMapsEmbedUrl}"
+                width="100%"
+                height="100%"
+                style="border:0; display:block; position:absolute; inset:0;"
+                allowfullscreen=""
+                loading="lazy"
+                referrerpolicy="no-referrer-when-downgrade">
+              </iframe>
             </div>
 
-            <!-- Inner Frame matching .calendar-widget height and structure -->
-            <div class="calendar-widget" style="padding:16px; border-radius:14px; flex:1; display:flex; flex-direction:column; justify-content:space-between;">
-              <div style="position:relative; width:100%; flex:1; min-height:360px; border-radius:10px; overflow:hidden; border:1px solid var(--border-light); background:#e2e8f0;">
-                <iframe
-                  title="Michael's Private Resort, Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City"
-                  src="${googleMapsEmbedUrl}"
-                  width="100%"
-                  height="100%"
-                  style="border:0; display:block; position:absolute; inset:0;"
-                  allowfullscreen=""
-                  loading="lazy"
-                  referrerpolicy="no-referrer-when-downgrade">
-                </iframe>
-              </div>
-
-              <div class="cal-legend" style="margin-top:14px; display:flex; justify-content:center; align-items:center; gap:8px; font-size:0.78rem; text-align:center;">
-                <span style="color:#22c55e; font-size:0.9rem;">📍</span>
-                <span><strong>Address:</strong> Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City</span>
-              </div>
+            <div class="cal-legend" style="margin-top:14px; display:flex; justify-content:center; align-items:center; gap:8px; font-size:0.82rem; text-align:center;">
+              <span style="color:#22c55e; font-size:0.95rem;">📍</span>
+              <span><strong>Address:</strong> Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City</span>
             </div>
           </div>
 
-          <!-- Bottom Action Bar aligned with Left Card's Reserve Button -->
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px;">
-            <a href="${googleMapsPinUrl}" target="_blank" rel="noopener noreferrer" class="btn-primary" style="justify-content:center; text-decoration:none; display:inline-flex; align-items:center; gap:6px; padding:11px 14px; font-size:0.84rem;">
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; margin-top:16px;">
+            <a href="${googleMapsPinUrl}" target="_blank" rel="noopener noreferrer" class="btn-primary" style="justify-content:center; text-decoration:none; display:inline-flex; align-items:center; gap:6px; padding:11px 16px; font-size:0.86rem;">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
               Open Pin in Google Maps
             </a>
-            <a href="${googleMapsDirectionsUrl}" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="justify-content:center; text-decoration:none; display:inline-flex; align-items:center; gap:6px; padding:11px 14px; font-size:0.84rem;">
+            <a href="${googleMapsDirectionsUrl}" target="_blank" rel="noopener noreferrer" class="btn-secondary" style="justify-content:center; text-decoration:none; display:inline-flex; align-items:center; gap:6px; padding:11px 16px; font-size:0.86rem;">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
               Get Directions
             </a>

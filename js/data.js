@@ -2577,7 +2577,7 @@ const MPRStore = {
       pendingExpiryHours: 168, // 7 Days / 168 Hours for unaccepted Pending bookings (24h to 30d standard)
       cancelledRetentionDays: 30, // 30 Days for Cancelled / Abandoned / Rejected bookings
       auditLogsRetentionDays: 365, // 1 Year (90 Days to 1 Year for System & Security Audit Trails)
-      autoSaveFormDrafts: true,
+      autoSaveFormDrafts: false,
       autoArchiveDeletedRecords: true,
       updatedAt: new Date().toISOString().replace('T', ' ').substring(0, 16)
     };
@@ -3260,13 +3260,22 @@ const MPRRetention = {
       return null;
     }
 
-    // Never retain auth/login/register/password-reset fields so other users' details are never pre-filled
-    if (el.closest && (el.closest('#modal-auth') || el.closest('#modal-forgot-password'))) {
+    // Never retain auth/login/register/password-reset/OTP fields so codes & user details are never pre-filled
+    if (el.closest && (
+      el.closest('#modal-auth') ||
+      el.closest('#modal-forgot-password') ||
+      el.closest('#modal-otp-verify') ||
+      el.closest('#modal-google-otp')
+    )) {
       return null;
     }
 
     const idOrName = el.id || el.name;
-    if (idOrName && (String(idOrName).startsWith('auth-') || String(idOrName).startsWith('forgot-pw-'))) {
+    if (idOrName && (
+      String(idOrName).startsWith('auth-') ||
+      String(idOrName).startsWith('forgot-pw-') ||
+      /(otp|pin)/i.test(String(idOrName))
+    )) {
       return null;
     }
     if (!idOrName) return null;
@@ -3321,6 +3330,11 @@ const MPRRetention = {
   attachGlobalDraftRetention() {
     if (typeof document === 'undefined' || this._attached) return;
     this._attached = true;
+
+    const policy = MPRStore.getRetentionPolicy();
+    if (policy && policy.autoSaveFormDrafts === false) {
+      this.clearAllDrafts();
+    }
 
     // 1. Auto-save every customer & admin input as they type
     document.addEventListener('input', (event) => {

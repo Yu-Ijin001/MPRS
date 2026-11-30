@@ -2704,6 +2704,18 @@ function openOtpModal(targetEmail, name) {
   // Start 60-second cooldown timer
   startOtpTimer(60);
 
+  // Ensure all 6 OTP boxes start completely blank before opening modal
+  for (let i = 1; i <= 6; i++) {
+    const box = document.getElementById('otp-box-' + i);
+    if (box) {
+      box.value = '';
+      box.classList.remove('is-filled');
+      box.setAttribute('autocomplete', 'one-time-code');
+    }
+  }
+  const errEl = document.getElementById('otp-error-msg');
+  if (errEl) errEl.textContent = '';
+
   // Setup input auto-advance and keyboard handlers
   setupOtpInputHandlers();
 

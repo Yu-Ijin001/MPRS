@@ -1,13 +1,20 @@
 package com.michaelsresort.auth.service;
 
-import com.michaelsresort.auth.dto.*;
-import com.michaelsresort.auth.model.EmailVerification;
-import com.michaelsresort.auth.model.User;
-import com.michaelsresort.auth.repository.EmailVerificationRepository;
-import com.michaelsresort.auth.repository.UserRepository;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.michaelsresort.auth.security.JwtTokenProvider;
-import jakarta.mail.internet.MimeMessage;
+import com.michaelsresort.auth.dto.AuthResponse;
+import com.michaelsresort.auth.dto.GoogleUserInfo;
+import com.michaelsresort.auth.dto.ResendCodeRequest;
+import com.michaelsresort.auth.dto.UserDto;
+import com.michaelsresort.auth.dto.VerifyEmailCodeRequest;
+import com.michaelsresort.auth.model.EmailVerification;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,20 +25,25 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
-import java.security.SecureRandom;
-import java.time.Duration;
-import java.time.LocalDateTime;
-import java.util.Base64;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.michaelsresort.auth.dto.AuthResponse;
+import com.michaelsresort.auth.dto.GoogleUserInfo;
+import com.michaelsresort.auth.dto.ResendCodeRequest;
+import com.michaelsresort.auth.dto.UserDto;
+import com.michaelsresort.auth.dto.VerifyEmailCodeRequest;
+import com.michaelsresort.auth.model.EmailVerification;
+import com.michaelsresort.auth.model.User;
+import com.michaelsresort.auth.repository.EmailVerificationRepository;
+import com.michaelsresort.auth.repository.UserRepository;
+import com.michaelsresort.auth.security.JwtTokenProvider;
+
+import jakarta.mail.internet.MimeMessage;
+import com.michaelsresort.auth.model.User;
+import com.michaelsresort.auth.repository.EmailVerificationRepository;
+import com.michaelsresort.auth.repository.UserRepository;
+import com.michaelsresort.auth.security.JwtTokenProvider;
+
+import jakarta.mail.internet.MimeMessage;
 
 @Service
 @SuppressWarnings("null")
@@ -51,7 +63,7 @@ public class EmailVerificationService {
     private final JavaMailSender mailSender;
     private final SecureRandom secureRandom = new SecureRandom();
 
-    @Value("${app.mail.from:michaels.privateresort@gmail.com}")
+    @Value("${app.mail.from:}")
     private String mailFrom;
 
     @Value("${app.mail.from-name:Michael's Private Resort}")
@@ -369,9 +381,15 @@ public class EmailVerificationService {
         }
 
         try {
+            String senderEmail = (mailFrom != null && !mailFrom.isBlank()) ? mailFrom.trim()
+                    : (mailUsername != null ? mailUsername.trim() : "");
+            if (senderEmail.isBlank()) {
+                log.warn("[{}] Missing MAIL_USERNAME / MAIL_FROM Gmail sender.", logTag);
+                return false;
+            }
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
-            helper.setFrom(mailFrom, mailFromName);
+            helper.setFrom(senderEmail, mailFromName);
             helper.setTo(toEmail);
             helper.setSubject(subject);
             helper.setText(plainText, htmlBody);

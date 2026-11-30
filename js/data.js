@@ -1609,6 +1609,24 @@ const MPRStore = {
           status: "Confirmed"
         });
       } else if (updates.status && updates.status !== 'Cancelled') {
+        if (updates.status === 'Confirmed' && prevStatus !== 'Confirmed' && updatedRes.phone && updatedRes.phone !== 'N/A') {
+          const resortName = (data.resort && data.resort.name) ? data.resort.name : "Michael's Private Resort";
+          const resortLocation = (data.resort && data.resort.location) ? data.resort.location : 'Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City';
+          const paidAmt = Number(updatedRes.amountPaid) || 0;
+          const balAmt = Number(updatedRes.balance) || 0;
+          const confirmPayLine = balAmt <= 0
+            ? `Payment: ₱${paidAmt.toLocaleString('en-PH')} (Fully Settled | Balance: ₱0)`
+            : `Downpayment: ₱${paidAmt.toLocaleString('en-PH')} | Balance: ₱${balAmt.toLocaleString('en-PH')} (Payable upon check-in)`;
+
+          pendingSms.push({
+            recipient: updatedRes.customerName,
+            phone: updatedRes.phone,
+            type: 'Booking Confirmation',
+            message: `${resortName.toUpperCase()} — Booking Confirmed by Admin\n\nDear ${updatedRes.customerName},\nYour reservation has been reviewed and CONFIRMED:\n\nReference No.: ${id}\nDate: ${updatedRes.date}\nSchedule: 8:00 AM - 8:00 PM (12-Hr Exclusive Day Use)\nGuests: ${updatedRes.guests || 1} pax\n${confirmPayLine}\nLocation: ${resortLocation}\n\nGate Pass: Present this SMS upon arrival.\nContact: ${resortPhone}`,
+            bookingRef: id
+          });
+        }
+
         data.auditHistory.unshift({
           id: `HIST-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
           timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),

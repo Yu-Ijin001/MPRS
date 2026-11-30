@@ -87,27 +87,27 @@ export function ChatbotWidget({
     }
 
     let reply = '';
-    const price = formatPHP(resortInfo.packagePrice || 15000);
-    const dp = formatPHP(Math.round((resortInfo.packagePrice || 15000) * ((resortInfo.downpaymentPercent || 30) / 100)));
+    const price = formatPHP(resortInfo.packagePrice || 5500);
+    const dp = formatPHP(Number(resortInfo.downpayment || 1500));
 
     switch (topic) {
       case 'Rates':
-        reply = `Our Exclusive 22-Hour Resort Package is ${price} for up to ${resortInfo.maxGuests || 20} guests. Your group gets 100% private access to the entire property!`;
+        reply = `Our 12-Hour Exclusive Day-Use Package is ${price} for up to ${resortInfo.maxGuests || 30} guests. Your group gets 100% private access to the entire property!`;
         break;
       case 'Hours':
-        reply = 'Standard 22-Hour Stay: Check-in is at 2:00 PM and Check-out is at 12:00 NN the following day.';
+        reply = 'Standard 12-Hour Exclusive Day Use: Check-in is at 8:00 AM and Check-out is at 8:00 PM (strictly day-use only, no overnight stays).';
         break;
       case 'Inclusions':
-        reply = 'Included: Private Swimming Pool & Kiddie Pool, 3 Air-Conditioned Bedrooms, Open Pavilion & Chairs, Unlimited Videoke, Billiards, Outdoor Grill & Kitchen (No Corkage!), and Secure Parking.';
+        reply = 'Included: Private Swimming Pool, Videoke, Kitchen w/ Stove (LPG included), Pavilion Lounge, and Restroom & Shower. Zero corkage fee!';
         break;
       case 'Downpayment':
-        reply = `A minimum ${resortInfo.downpaymentPercent || 30}% Downpayment (${dp}) via GCash (0917-555-0199) reserves your date. The remaining 70% balance is payable upon check-in.`;
+        reply = `A ${dp} Downpayment via GCash ((0916) 520 3311) reserves your date. The remaining ₱4,000 balance is payable upon check-in.`;
         break;
       case 'Location':
-        reply = 'We are located at 67462332, San Jose, Rodriguez (Montalban), Rizal, Philippines — searchable on Waze & Google Maps.';
+        reply = 'We are located at Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City — searchable on Waze & Google Maps.';
         break;
       default:
-        reply = `We offer an exclusive 22-hour private stay for ${price}. Click "Book Now" or switch to "Live Admin Chat" if you have specific requests!`;
+        reply = `We offer a 12-hour exclusive day-use stay for ${price}. Click "Book Now" or switch to "Live Admin Chat" if you have specific requests!`;
     }
 
     setBotMessages((prev) => [
@@ -124,15 +124,15 @@ export function ChatbotWidget({
 
     if (mode === 'bot') {
       const q = text.toLowerCase();
-      let reply = "Thanks for your question! Our Exclusive 22-Hour Package is ₱15,000 (₱4,500 GCash downpayment to reserve). You can also click 'Live Admin Chat' above to message Frances Claire (Resort Admin) directly!";
+      let reply = "Thanks for your question! Our 12-Hour Exclusive Day Use is ₱5,500 (₱1,500 GCash downpayment to reserve). You can also click 'Live Admin Chat' above to message Frances Claire (Resort Admin) directly!";
       if (q.includes('price') || q.includes('rate') || q.includes('much')) {
-        reply = 'Our Exclusive 22-Hour Package is ₱15,000 for 15–20 guests. Only ₱4,500 (30% downpayment) is needed to lock in your date.';
+        reply = 'Our 12-Hour Exclusive Day-Use Package is ₱5,500 for up to 30 guests. Only ₱1,500 downpayment is needed to lock in your date (₱4,000 balance upon check-in).';
       } else if (q.includes('check') || q.includes('time') || q.includes('hour')) {
-        reply = 'Check-in is at 2:00 PM and Check-out is at 12:00 NN the next day (22 hours total).';
+        reply = 'Check-in is at 8:00 AM and Check-out is at 8:00 PM (12-hour exclusive day use, no overnight stays).';
       } else if (q.includes('locat') || q.includes('where') || q.includes('address')) {
-        reply = 'We are at 67462332, San Jose, Rodriguez (Montalban), Rizal, Philippines.';
+        reply = 'We are located at Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City.';
       } else if (q.includes('gcash') || q.includes('pay') || q.includes('down')) {
-        reply = 'GCash Number: 0917-555-0199 (Michael R. / Resort Admin). Upload your GCash screenshot on Step 4 of the Booking Wizard!';
+        reply = 'GCash Number: (0916) 520 3311 (FR****S CL***E E.). Upload your GCash screenshot on Step 4 of the Booking Wizard!';
       }
       setBotMessages((prev) => [
         ...prev,

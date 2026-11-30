@@ -55,7 +55,7 @@ export function NotificationsAndReportsView({ mode = 'notifications' }) {
     } else if (tpl === 'Check-In Reminder') {
       setSmsMessage(`MICHAEL'S PRIVATE RESORT: Friendly reminder for ${guest} (${ref}): Your exclusive day-use session starts at 8:00 AM. See you soon!`);
     } else if (tpl === 'Balance Reminder') {
-      setSmsMessage(`MICHAEL'S PRIVATE RESORT: Hi ${guest}! Reminder for booking ${ref}: Your remaining check-in balance of ₱4,500 is payable upon arrival at the frontdesk.`);
+      setSmsMessage(`MICHAEL'S PRIVATE RESORT: Hi ${guest}! Reminder for booking ${ref}: Your remaining check-in balance of ₱4,000 is payable upon arrival at the frontdesk.`);
     }
   };
 

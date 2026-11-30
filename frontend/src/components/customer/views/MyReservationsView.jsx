@@ -86,7 +86,7 @@ export function MyReservationsView({ onStartBooking, onViewReceipt, onShowToast 
             <div style={{ fontSize: '2.6rem', marginBottom: 8 }}>🏝️</div>
             <h4>No reservations found</h4>
             <p className="text-muted" style={{ margin: '6px 0 18px', fontSize: '0.88rem' }}>
-              Reserve your exclusive 22-hour stay at Michael’s Private Resort today!
+              Reserve your 12-hour exclusive day use at Michael’s Private Resort today!
             </p>
             <button className="btn btn-primary" onClick={onStartBooking}>
               📅 Check Available Dates

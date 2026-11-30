@@ -34,9 +34,7 @@ export function HomeView({ onStartBooking, onNavigate, onOpenLightbox, onOpenSta
     setCalYear(y);
   };
 
-  const downpaymentAmount = Math.round(
-    (resortInfo.packagePrice || 15000) * ((resortInfo.downpaymentPercent || 30) / 100)
-  );
+  const downpaymentAmount = Number(resortInfo.downpayment || 1500);
 
   const currentSlide = GALLERY_ITEMS[slideIdx] || GALLERY_ITEMS[0];
 
@@ -55,11 +53,11 @@ export function HomeView({ onStartBooking, onNavigate, onOpenLightbox, onOpenSta
               letterSpacing: '0.6px'
             }}
           >
-            ✨ EXCLUSIVE 1-BOOKING-PER-DAY SANCTUARY • RODRIGUEZ, RIZAL
+            ✨ EXCLUSIVE 1-BOOKING-PER-DAY SANCTUARY • CALOOCAN CITY
           </span>
           <h2>Experience Private Tropical Relaxation at Michael’s Private Resort</h2>
           <p>
-            Rent the entire resort exclusively for your family, barkada, or company event! Enjoy a full 22-hour stay (2:00 PM check-in to 12:00 NN check-out next day) with swimming pools, air-conditioned bedrooms, pavilion, billiards, and unlimited videoke.
+            Rent the entire resort exclusively for your family, barkada, or company event! Enjoy a full 12-hour day use (8:00 AM – 8:00 PM) with swimming pool, videoke, kitchen with stove, and pavilion lounge.
           </p>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
             <button className="btn btn-accent" onClick={onStartBooking}>
@@ -86,10 +84,10 @@ export function HomeView({ onStartBooking, onNavigate, onOpenLightbox, onOpenSta
 
         <div className="hero-price-box">
           <div style={{ fontSize: '0.78rem', textTransform: 'uppercase', letterSpacing: '1px', opacity: 0.9 }}>
-            All-In 22-Hour Exclusive Package
+            All-In 12-Hour Exclusive Day Use
           </div>
-          <div className="price">{formatPHP(resortInfo.packagePrice || 15000)}</div>
-          <div className="duration">2:00 PM Check-In → 12:00 NN Next Day</div>
+          <div className="price">{formatPHP(resortInfo.packagePrice || 5500)}</div>
+          <div className="duration">8:00 AM Check-In → 8:00 PM Check-Out</div>
           <div
             style={{
               fontSize: '0.8rem',
@@ -225,7 +223,7 @@ export function HomeView({ onStartBooking, onNavigate, onOpenLightbox, onOpenSta
           <div>
             <h3>🏡 Package Inclusions & Live Facility Status</h3>
             <p className="text-muted" style={{ fontSize: '0.85rem' }}>
-              All facilities below are included in your {formatPHP(resortInfo.packagePrice || 15000)} exclusive package
+              All facilities below are included in your {formatPHP(resortInfo.packagePrice || 5500)} exclusive package
             </p>
           </div>
           <button className="btn btn-primary btn-sm" onClick={onStartBooking}>

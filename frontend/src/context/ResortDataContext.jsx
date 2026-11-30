@@ -5,7 +5,7 @@ const ResortDataContext = createContext(null);
 export function ResortDataProvider({ children, onShowToast }) {
   const [storeData, setStoreData] = useState(() => {
     return window.MPRStore ? window.MPRStore.get() : {
-      resortInfo: { name: "Michael's Private Resort", packagePrice: 15000, downpaymentPercent: 30, maxGuests: 20 },
+      resortInfo: { name: "Michael's Private Resort", packagePrice: 5500, downpayment: 1500, maxGuests: 30 },
       reservations: [],
       customers: [],
       smsNotifications: [],
@@ -384,7 +384,7 @@ export function ResortDataProvider({ children, onShowToast }) {
 
   const value = {
     storeData,
-    resortInfo: storeData.resortInfo || { packagePrice: 15000, downpaymentPercent: 30, maxGuests: 20 },
+    resortInfo: storeData.resortInfo || { packagePrice: 5500, downpayment: 1500, maxGuests: 30 },
     reservations: storeData.reservations || [],
     customers: storeData.customers || [],
     smsNotifications: storeData.smsNotifications || storeData.notifications || [],

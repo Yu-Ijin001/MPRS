@@ -266,7 +266,7 @@ export function WalkInBookingModal({ isOpen, initialDate, onClose, onShowToast }
                   onChange={(e) => setPaymentType(e.target.value)}
                 >
                   <option value="downpayment">
-                    ₱1,000 Downpayment (₱4,500 Balance)
+                    ₱1,500 Downpayment (₱4,000 Balance)
                   </option>
                   <option value="full">₱5,500 Full Payment (₱0 Balance)</option>
                 </select>

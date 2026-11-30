@@ -44,7 +44,7 @@ export function DashboardView({ onSelectSection, onOpenWalkIn, onSelectReservati
           <div>
             <h3>📊 Resort Executive Dashboard</h3>
             <p className="text-muted" style={{ fontSize: '0.85rem' }}>
-              Live overview of bookings, GCash downpayments, customer directory, and 22-hour stay schedule
+              Live overview of bookings, GCash downpayments, customer directory, and 12-hour day-use schedule
             </p>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
@@ -68,7 +68,7 @@ export function DashboardView({ onSelectSection, onOpenWalkIn, onSelectReservati
             <div style={{ padding: 16, borderRadius: 12, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
               <div style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 700 }}>TODAY'S CHECK-INS</div>
               <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0f172a', marginTop: 4 }}>{todayReservations}</div>
-              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>2:00 PM – 12:00 NN</div>
+              <div style={{ fontSize: '0.75rem', color: '#64748b' }}>8:00 AM – 8:00 PM</div>
             </div>
 
             <div style={{ padding: 16, borderRadius: 12, background: '#fffbeb', border: '1px solid #fde68a', cursor: 'pointer' }} onClick={() => onSelectSection('reservations')}>

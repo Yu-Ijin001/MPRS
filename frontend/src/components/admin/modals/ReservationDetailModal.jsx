@@ -58,7 +58,7 @@ export function ReservationDetailModal({ reservation, onClose, onViewReceipt, on
               <div style={{ fontWeight: 800, fontSize: '1.05rem', marginTop: 4, color: 'var(--primary)' }}>
                 {formatDateDisplay(r.date)}
               </div>
-              <div style={{ fontSize: '0.85rem', color: '#475569' }}>👥 {r.guests} Guests • 22-Hour Stay</div>
+              <div style={{ fontSize: '0.85rem', color: '#475569' }}>👥 {r.guests} Guests • 12-Hour Day Use (8:00 AM – 8:00 PM)</div>
               <div style={{ marginTop: 6 }}>
                 <span className={`badge ${r.status === 'Confirmed' ? 'badge-confirmed' : r.status === 'Pending' ? 'badge-pending' : 'badge-cancelled'}`}>
                   {r.status}

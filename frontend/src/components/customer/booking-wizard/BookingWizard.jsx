@@ -60,9 +60,8 @@ export function BookingWizard({ onViewReceipt, onGoToMyReservations, onShowToast
     }
   }, [currentUser]);
 
-  const packagePrice = Number(resortInfo.packagePrice || 15000);
-  const dpPercent = Number(resortInfo.downpaymentPercent || 30);
-  const downpaymentAmount = Math.round(packagePrice * (dpPercent / 100));
+  const packagePrice = Number(resortInfo.packagePrice || 5500);
+  const downpaymentAmount = Number(resortInfo.downpayment || 1500);
   const amountDueNow = paymentChoice === 'full' ? packagePrice : downpaymentAmount;
   const remainingBalance = packagePrice - amountDueNow;
 
@@ -226,7 +225,7 @@ export function BookingWizard({ onViewReceipt, onGoToMyReservations, onShowToast
     <div className="card">
       <div className="card-header">
         <div>
-          <h3>📅 Reserve Your Exclusive 22-Hour Resort Stay</h3>
+          <h3>📅 Reserve Your 12-Hour Exclusive Day Use</h3>
           <p className="text-muted" style={{ fontSize: '0.85rem' }}>
             Complete the 5-step reservation wizard to lock in your chosen date
           </p>
@@ -362,7 +361,7 @@ export function BookingWizard({ onViewReceipt, onGoToMyReservations, onShowToast
                 }}
               >
                 <div>
-                  <strong>Selected Date:</strong> {formatDateDisplay(selectedDate)} (2:00 PM Check-In to 12:00 NN Next Day)
+                  <strong>Selected Date:</strong> {formatDateDisplay(selectedDate)} (8:00 AM – 8:00 PM Day Use)
                 </div>
                 <button className="btn btn-primary" onClick={() => setStep(2)}>
                   Continue to Guest Details →
@@ -465,7 +464,7 @@ export function BookingWizard({ onViewReceipt, onGoToMyReservations, onShowToast
                 marginBottom: 20
               }}
             >
-              <h4 style={{ marginBottom: 8 }}>🏝️ Exclusive 22-Hour Resort Package Summary</h4>
+              <h4 style={{ marginBottom: 8 }}>🏝️ 12-Hour Exclusive Day-Use Package Summary</h4>
               <p className="text-muted" style={{ fontSize: '0.86rem', marginBottom: 12 }}>
                 Reserved Date: <strong>{formatDateDisplay(selectedDate)}</strong> • Guests: <strong>{guests} Pax</strong>
               </p>

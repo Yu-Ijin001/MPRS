@@ -19,7 +19,7 @@ export function FacilitiesAndSettingsView({ mode = 'facilities' }) {
     forceRotateAllSessions
   } = useResortData();
 
-  const [packagePrice, setPackagePrice] = useState(resortInfo.packagePrice || 15000);
+  const [packagePrice, setPackagePrice] = useState(resortInfo.packagePrice || 5500);
   const [downpaymentPercent, setDownpaymentPercent] = useState(resortInfo.downpaymentPercent || 30);
   const [maxGuests, setMaxGuests] = useState(resortInfo.maxGuests || 20);
   const [financialRetDays, setFinancialRetDays] = useState(retentionPolicy?.financialRetentionDays ?? 3650);
@@ -103,7 +103,7 @@ export function FacilitiesAndSettingsView({ mode = 'facilities' }) {
   const handleSaveSettings = (e) => {
     e.preventDefault();
     updateResortSettings({
-      packagePrice: Number(packagePrice) || 15000,
+      packagePrice: Number(packagePrice) || 5500,
       downpaymentPercent: Number(downpaymentPercent) || 30,
       maxGuests: Number(maxGuests) || 20
     });
@@ -146,7 +146,7 @@ export function FacilitiesAndSettingsView({ mode = 'facilities' }) {
           <form onSubmit={handleSaveSettings}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 16 }}>
               <div className="form-group">
-                <label>22-Hour Exclusive Package Rate (PHP)</label>
+                <label>12-Hour Exclusive Day-Use Package Rate (PHP)</label>
                 <input
                   type="number"
                   className="form-control"

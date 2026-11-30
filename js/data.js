@@ -1750,6 +1750,17 @@ const MPRStore = {
     });
 
     this.save(data);
+    this.syncReservationRequestsToCloud(data);
+
+    if (window.MPRApi && typeof MPRApi.createAdminAlert === 'function') {
+      MPRApi.createAdminAlert({
+        title: isReschedule ? 'Reschedule Request' : 'Cancellation Request',
+        message: isReschedule
+          ? `${res.customerName} (${id}) requested reschedule from ${res.date} to ${requestedDate}. Reason: ${reason}`
+          : `${res.customerName} (${id}) requested cancellation for ${res.date}. Reason: ${reason}`,
+        type: isReschedule ? 'info' : 'cancel'
+      }).catch(err => console.warn('[TiDB Cloud] Request alert sync note:', err));
+    }
 
     if (res.phone && res.phone !== 'N/A') {
       const ackMsg = isReschedule
@@ -1845,6 +1856,7 @@ const MPRStore = {
       status: res.status
     });
     this.save(data);
+    this.syncReservationRequestsToCloud(data);
 
     if (res.phone && res.phone !== 'N/A') {
       const decMsg = isReschedule
@@ -1896,6 +1908,28 @@ const MPRStore = {
       });
     }
     this.save(data);
+    this.syncReservationRequestsToCloud(data);
+  },
+
+  syncReservationRequestsToCloud(dataArg) {
+    if (!window.MPRApi || typeof MPRApi.updateSettings !== 'function') return;
+    const data = dataArg || this.get();
+    const pendingMap = {};
+    (data.reservations || []).forEach(r => {
+      if (r && r.id && r.pendingAction && r.status !== 'Cancelled' && r.status !== 'Completed') {
+        pendingMap[r.id] = {
+          pendingAction: r.pendingAction,
+          requestedDate: r.requestedDate || null,
+          requestedReason: r.requestedReason || '',
+          requestedAt: r.requestedAt || ''
+        };
+      }
+    });
+    const logs = (data.requestReviewLogs || []).slice(0, 100);
+    MPRApi.updateSettings({
+      pendingRequestsMapJson: JSON.stringify(pendingMap),
+      requestReviewLogsJson: JSON.stringify(logs)
+    }).catch(err => console.warn('[TiDB Cloud] Request sync note:', err));
   },
 
   deleteReservation(id) {
@@ -2139,10 +2173,45 @@ const MPRStore = {
         }));
       }
 
-      // 3. Sync resort settings from TiDB Cloud
+      // 3. Sync resort settings & persisted customer cancel/reschedule requests from TiDB Cloud
       const setResult = await MPRApi.getSettings();
       if (setResult.ok && setResult.data) {
-        data.resort = { ...data.resort, ...setResult.data };
+        const { pendingRequestsMapJson, requestReviewLogsJson, ...resortOnlySettings } = setResult.data;
+        data.resort = { ...data.resort, ...resortOnlySettings };
+
+        if (pendingRequestsMapJson) {
+          try {
+            const cloudReqMap = JSON.parse(pendingRequestsMapJson);
+            if (cloudReqMap && typeof cloudReqMap === 'object') {
+              data.reservations = (data.reservations || []).map(r => {
+                const cloudReq = cloudReqMap[r.id];
+                if (cloudReq && cloudReq.pendingAction && r.status !== 'Cancelled' && r.status !== 'Completed') {
+                  return {
+                    ...r,
+                    pendingAction: cloudReq.pendingAction,
+                    requestedDate: cloudReq.requestedDate || null,
+                    requestedReason: cloudReq.requestedReason || '',
+                    requestedAt: cloudReq.requestedAt || ''
+                  };
+                }
+                return r;
+              });
+            }
+          } catch (e) {
+            console.warn('[TiDB Cloud] Pending requests parse note:', e);
+          }
+        }
+
+        if (requestReviewLogsJson) {
+          try {
+            const cloudLogs = JSON.parse(requestReviewLogsJson);
+            if (Array.isArray(cloudLogs)) {
+              data.requestReviewLogs = cloudLogs;
+            }
+          } catch (e) {
+            console.warn('[TiDB Cloud] Request review logs parse note:', e);
+          }
+        }
       }
 
       // 4. Sync SMS logs & alerts

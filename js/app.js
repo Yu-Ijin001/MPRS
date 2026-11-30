@@ -4138,11 +4138,11 @@ function renderAdminReservations(container) {
                   ` : ''}
                   <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; min-height:28px;">
                     ${r.pendingAction === 'cancellation_requested' ? `
-                      <button class="btn-primary" style="padding:4px 8px; font-size:0.75rem; background:#dc2626; border-color:#dc2626;" onclick="adminReviewCustomerRequest('${r.id}', 'approve')">Approve Cancel</button>
-                      <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" onclick="adminReviewCustomerRequest('${r.id}', 'decline')">Cancel Request</button>
+                      <button class="btn-primary" style="padding:4px 8px; font-size:0.75rem; background:#dc2626; border-color:#dc2626;" onclick="adminReviewCustomerRequest('${r.id}', 'approve')">Accept Cancel</button>
+                      <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" onclick="adminReviewCustomerRequest('${r.id}', 'decline')">Reject Request</button>
                     ` : r.pendingAction === 'reschedule_requested' ? `
-                      <button class="btn-primary" style="padding:4px 8px; font-size:0.75rem;" onclick="adminReviewCustomerRequest('${r.id}', 'approve')">Resched Booking</button>
-                      <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem; color:#b91c1c;" onclick="adminReviewCustomerRequest('${r.id}', 'decline')">Cancel Resched</button>
+                      <button class="btn-primary" style="padding:4px 8px; font-size:0.75rem;" onclick="adminReviewCustomerRequest('${r.id}', 'approve')">Accept Resched</button>
+                      <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem; color:#b91c1c;" onclick="adminReviewCustomerRequest('${r.id}', 'decline')">Reject Resched</button>
                     ` : ''}
                     <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" title="View Details" onclick="openReservationDetailModal('${r.id}')">View</button>
                     <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" title="Receipt" onclick="viewDigitalReceipt('${r.id}')">Receipt</button>

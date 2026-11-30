@@ -145,14 +145,18 @@ const MPRApi = {
         if (!this.online) {
           this.updateStatusUi('connecting');
         }
-        let res = await this.request('/operations/settings', { method: 'GET', timeout: 20000 });
+        const isLocalGateway = this.BASE_URL.startsWith('http://localhost:8080') && Boolean(this.CLOUD_FALLBACK_URL);
+        let res = await this.request('/operations/dashboard-stats', {
+          method: 'GET',
+          timeout: isLocalGateway ? 3500 : 15000
+        });
 
         // If running locally (Live Server / file://) and localhost:8080 is offline,
         // automatically switch to the live Render Cloud Gateway connected to TiDB Cloud.
-        if (!res.ok && res.offline && this.BASE_URL.startsWith('http://localhost:8080') && this.CLOUD_FALLBACK_URL) {
+        if (!res.ok && res.offline && isLocalGateway) {
           console.log('[TiDB Cloud] Local gateway offline. Switching automatically to live Cloud Gateway...');
           this.BASE_URL = this.CLOUD_FALLBACK_URL;
-          res = await this.request('/operations/settings', { method: 'GET', timeout: 25000 });
+          res = await this.request('/operations/dashboard-stats', { method: 'GET', timeout: 18000 });
         }
 
         this.online = Boolean(res.ok);

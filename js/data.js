@@ -1989,7 +1989,7 @@ const MPRStore = {
 
   _scheduleBackendRetry() {
     if (this._retryTimer) return;
-    const delays = [4000, 8000, 12000, 20000];
+    const delays = [1500, 3000, 5000, 8000];
     const delay = delays[Math.min(this._retryAttempts, delays.length - 1)];
     this._retryAttempts += 1;
     this._retryTimer = setTimeout(() => {
@@ -2002,6 +2002,14 @@ const MPRStore = {
 
   startBackendKeepAlive() {
     if (this._keepAliveTimer || typeof window === 'undefined') return;
+    window.addEventListener('online', () => {
+      if (window.MPRApi && !MPRApi.online) this.syncWithBackend();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && window.MPRApi && !MPRApi.online) {
+        this.syncWithBackend();
+      }
+    });
     this._keepAliveTimer = setInterval(async () => {
       if (!window.MPRApi) return;
       if (document.visibilityState === 'hidden') return;
@@ -2037,8 +2045,26 @@ const MPRStore = {
       try {
         const data = this.get();
 
+        // Fetch all TiDB Cloud collections in parallel to minimize initial sync latency
+        const [
+          resResult,
+          custResult,
+          payResult,
+          facResult,
+          setResult,
+          smsResult,
+          alertResult
+        ] = await Promise.all([
+          MPRApi.getReservations(),
+          MPRApi.getCustomers(),
+          MPRApi.getPayments(),
+          MPRApi.getFacilities(),
+          MPRApi.getSettings(),
+          MPRApi.getSmsLogs(),
+          MPRApi.getAdminAlerts()
+        ]);
+
         // 1. Sync live reservations from TiDB Cloud
-        const resResult = await MPRApi.getReservations();
         if (resResult.ok && Array.isArray(resResult.data)) {
           const existingMap = new Map((data.reservations || []).map(item => [item.id, item]));
           const liveReservations = resResult.data.map(r => {
@@ -2072,7 +2098,6 @@ const MPRStore = {
         }
 
         // 1b. Sync live customers from TiDB Cloud (keep only valid recorded customers)
-        const custResult = await MPRApi.getCustomers();
         if (custResult.ok && Array.isArray(custResult.data)) {
           data.customers = custResult.data
             .filter(c => {
@@ -2101,13 +2126,11 @@ const MPRStore = {
         }
 
         // 1c. Sync live payments from TiDB Cloud
-        const payResult = await MPRApi.getPayments();
         if (payResult.ok && Array.isArray(payResult.data)) {
           data.payments = payResult.data;
         }
 
         // 2. Sync facilities from TiDB Cloud
-        const facResult = await MPRApi.getFacilities();
         if (facResult.ok && Array.isArray(facResult.data) && facResult.data.length > 0) {
           data.facilities = facResult.data.map(f => ({
             id: f.facilityId,
@@ -2122,7 +2145,6 @@ const MPRStore = {
         }
 
         // 3. Sync resort settings & persisted customer cancel/reschedule requests from TiDB Cloud
-        const setResult = await MPRApi.getSettings();
         if (setResult.ok && setResult.data) {
           const { pendingRequestsMapJson, requestReviewLogsJson, ...resortOnlySettings } = setResult.data;
           data.resort = { ...data.resort, ...resortOnlySettings };
@@ -2163,7 +2185,6 @@ const MPRStore = {
         }
 
         // 4. Sync SMS logs & alerts
-        const smsResult = await MPRApi.getSmsLogs();
         if (smsResult.ok && Array.isArray(smsResult.data)) {
           data.notifications = smsResult.data.map(s => ({
             id: s.smsRef,
@@ -2177,7 +2198,6 @@ const MPRStore = {
           }));
         }
 
-        const alertResult = await MPRApi.getAdminAlerts();
         if (alertResult.ok && Array.isArray(alertResult.data)) {
           data.adminAlerts = alertResult.data.map((a, idx) => ({
             id: a.id || a.alertRef || `ALT-${Date.now()}-${idx}`,

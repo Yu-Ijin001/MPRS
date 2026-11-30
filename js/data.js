@@ -1710,6 +1710,21 @@ const MPRStore = {
 
     if (!data.adminAlerts) data.adminAlerts = [];
     if (!data.auditHistory) data.auditHistory = [];
+    if (!data.requestReviewLogs) data.requestReviewLogs = [];
+
+    data.requestReviewLogs.unshift({
+      id: `REQ-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
+      bookingRef: id,
+      customerName: res.customerName,
+      requestType: isReschedule ? 'Reschedule Request' : 'Cancellation Request',
+      currentDate: res.date,
+      requestedDate: isReschedule ? requestedDate : null,
+      reason,
+      status: 'Pending Review',
+      requestedAt: nowStr,
+      reviewedBy: '—',
+      reviewedAt: '—'
+    });
 
     data.adminAlerts.unshift({
       id: `ALT-${Date.now()}`,
@@ -1775,6 +1790,7 @@ const MPRStore = {
       if (!targetDate || this.isDateBooked(targetDate, id)) {
         return { success: false, message: `Requested date ${targetDate || ''} is no longer available.` };
       }
+      this._recordRequestReviewLog(id, 'Reschedule Request', 'Approved', `Rescheduled from ${res.date} to ${targetDate}`, targetDate, reason, res);
       const updated = this.updateReservation(id, {
         date: targetDate,
         pendingAction: null,
@@ -1787,6 +1803,7 @@ const MPRStore = {
 
     if (isApprove && !isReschedule) {
       const prevPaid = Number(res.amountPaid) || 0;
+      this._recordRequestReviewLog(id, 'Cancellation Request', 'Approved', `Cancellation approved${prevPaid > 0 ? ' & refunded' : ''}`, null, reason, res);
       const updated = this.updateReservation(id, {
         status: 'Cancelled',
         paymentStatus: prevPaid > 0 ? 'Refunded' : 'Cancelled',
@@ -1800,7 +1817,16 @@ const MPRStore = {
       return { success: true, reservation: updated, message: `Cancellation request for ${id} approved. SMS sent!` };
     }
 
-    // Declined by Admin: clear pending request and notify customer
+    // Declined / Cancelled by Admin: clear pending request, log review, and notify customer
+    this._recordRequestReviewLog(
+      id,
+      isReschedule ? 'Reschedule Request' : 'Cancellation Request',
+      'Request Cancelled',
+      isReschedule ? `Admin cancelled reschedule request; booking stays on ${res.date}` : `Admin cancelled cancellation request; booking stays active on ${res.date}`,
+      targetDate,
+      reason,
+      res
+    );
     data.reservations[idx] = {
       ...res,
       pendingAction: null,
@@ -1837,7 +1863,39 @@ const MPRStore = {
       }
     }
 
-    return { success: true, reservation: data.reservations[idx], message: `Request for ${id} declined. Customer notified via SMS.` };
+    return { success: true, reservation: data.reservations[idx], message: `Request for ${id} cancelled. Customer notified via SMS.` };
+  },
+
+  _recordRequestReviewLog(bookingRef, requestType, status, note, requestedDate, reason, res) {
+    const data = this.get();
+    if (!data.requestReviewLogs) data.requestReviewLogs = [];
+    const nowStr = new Date().toISOString().replace('T', ' ').substring(0, 16);
+    const reviewer = (this.getCurrentUser()?.name) || 'Admin';
+    const existing = data.requestReviewLogs.find(
+      l => l.bookingRef === bookingRef && l.requestType === requestType && l.status === 'Pending Review'
+    );
+    if (existing) {
+      existing.status = status;
+      existing.reviewedBy = reviewer;
+      existing.reviewedAt = nowStr;
+      existing.note = note;
+    } else {
+      data.requestReviewLogs.unshift({
+        id: `REQ-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
+        bookingRef,
+        customerName: res?.customerName || 'Guest',
+        requestType,
+        currentDate: res?.date || '',
+        requestedDate: requestedDate || null,
+        reason: reason || '',
+        status,
+        note,
+        requestedAt: res?.requestedAt || nowStr,
+        reviewedBy: reviewer,
+        reviewedAt: nowStr
+      });
+    }
+    this.save(data);
   },
 
   deleteReservation(id) {

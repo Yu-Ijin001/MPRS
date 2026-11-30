@@ -4038,10 +4038,13 @@ function renderAdminMiniCalendar() {
 // ==========================================================================
 function renderAdminReservations(container) {
   const data = MPRStore.get();
+  const pendingReqCount = data.reservations.filter(r => Boolean(r.pendingAction)).length;
   let list = data.reservations;
 
   // Filter
-  if (AppState.adminResFilter !== 'all') {
+  if (AppState.adminResFilter === 'requests') {
+    list = list.filter(r => Boolean(r.pendingAction));
+  } else if (AppState.adminResFilter !== 'all') {
     list = list.filter(r => r.status.toLowerCase() === AppState.adminResFilter.toLowerCase());
   }
 
@@ -4078,8 +4081,9 @@ function renderAdminReservations(container) {
             <input type="text" placeholder="Search reference, name..." value="${AppState.adminResSearch}" oninput="filterAdminResSearch(this.value)" />
           </div>
 
-          <div style="display:flex; gap:6px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="portal-btn ${AppState.adminResFilter === 'all' ? 'active' : ''}" style="color:var(--text-title); background:${AppState.adminResFilter === 'all' ? 'var(--primary)' : 'var(--bg-subtle)'}; ${AppState.adminResFilter === 'all' ? 'color:#fff;' : ''}" onclick="setAdminResFilter('all')">All</button>
+            <button class="portal-btn ${AppState.adminResFilter === 'requests' ? 'active' : ''}" style="color:var(--text-title); background:${AppState.adminResFilter === 'requests' ? '#d97706' : 'var(--bg-subtle)'}; ${AppState.adminResFilter === 'requests' ? 'color:#fff;' : ''}" onclick="setAdminResFilter('requests')">Requests (${pendingReqCount})</button>
             <button class="portal-btn ${AppState.adminResFilter === 'pending' ? 'active' : ''}" style="color:var(--text-title); background:${AppState.adminResFilter === 'pending' ? 'var(--primary)' : 'var(--bg-subtle)'}; ${AppState.adminResFilter === 'pending' ? 'color:#fff;' : ''}" onclick="setAdminResFilter('pending')">Pending</button>
             <button class="portal-btn ${AppState.adminResFilter === 'confirmed' ? 'active' : ''}" style="color:var(--text-title); background:${AppState.adminResFilter === 'confirmed' ? 'var(--primary)' : 'var(--bg-subtle)'}; ${AppState.adminResFilter === 'confirmed' ? 'color:#fff;' : ''}" onclick="setAdminResFilter('confirmed')">Confirmed</button>
             <button class="portal-btn ${AppState.adminResFilter === 'cancelled' ? 'active' : ''}" style="color:var(--text-title); background:${AppState.adminResFilter === 'cancelled' ? 'var(--primary)' : 'var(--bg-subtle)'}; ${AppState.adminResFilter === 'cancelled' ? 'color:#fff;' : ''}" onclick="setAdminResFilter('cancelled')">Cancelled</button>
@@ -4133,9 +4137,12 @@ function renderAdminReservations(container) {
                     </div>
                   ` : ''}
                   <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; min-height:28px;">
-                    ${r.pendingAction ? `
-                      <button class="btn-primary" style="padding:4px 8px; font-size:0.75rem;" onclick="adminReviewCustomerRequest('${r.id}', 'approve')">Approve Req</button>
-                      <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem; color:#b91c1c;" onclick="adminReviewCustomerRequest('${r.id}', 'decline')">Decline Req</button>
+                    ${r.pendingAction === 'cancellation_requested' ? `
+                      <button class="btn-primary" style="padding:4px 8px; font-size:0.75rem; background:#dc2626; border-color:#dc2626;" onclick="adminReviewCustomerRequest('${r.id}', 'approve')">Approve Cancel</button>
+                      <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" onclick="adminReviewCustomerRequest('${r.id}', 'decline')">Cancel Request</button>
+                    ` : r.pendingAction === 'reschedule_requested' ? `
+                      <button class="btn-primary" style="padding:4px 8px; font-size:0.75rem;" onclick="adminReviewCustomerRequest('${r.id}', 'approve')">Resched Booking</button>
+                      <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem; color:#b91c1c;" onclick="adminReviewCustomerRequest('${r.id}', 'decline')">Cancel Resched</button>
                     ` : ''}
                     <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" title="View Details" onclick="openReservationDetailModal('${r.id}')">View</button>
                     <button class="btn-secondary" style="padding:4px 8px; font-size:0.75rem;" title="Receipt" onclick="viewDigitalReceipt('${r.id}')">Receipt</button>
@@ -4153,6 +4160,46 @@ function renderAdminReservations(container) {
                 </td>
               </tr>
             `).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="admin-card" style="margin-top:20px;">
+      <div class="admin-card-head">
+        <div>
+          <h3 style="margin:0; font-size:1rem; color:var(--text-title);">Cancel &amp; Reschedule Request Review Logs</h3>
+          <p style="margin:2px 0 0; font-size:0.78rem; color:var(--text-muted);">History of customer cancellation &amp; reschedule requests and administrator review decisions.</p>
+        </div>
+        <div style="font-size:0.82rem; color:var(--text-muted);">Total Logs: <strong>${(data.requestReviewLogs || []).length}</strong></div>
+      </div>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Booking Ref</th>
+              <th>Customer</th>
+              <th>Request Type</th>
+              <th>Date Details</th>
+              <th>Reason</th>
+              <th>Review Status</th>
+              <th>Reviewed By / Time</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${(data.requestReviewLogs && data.requestReviewLogs.length > 0) ? data.requestReviewLogs.map(log => `
+              <tr>
+                <td><strong>${log.bookingRef}</strong></td>
+                <td>${log.customerName}</td>
+                <td><span class="badge" style="background:${log.requestType === 'Reschedule Request' ? '#e0f2fe' : '#fee2e2'}; color:${log.requestType === 'Reschedule Request' ? '#0369a1' : '#b91c1c'};">${log.requestType}</span></td>
+                <td style="font-size:0.82rem;">${log.requestedDate ? `${formatDateDisplay(log.currentDate)} → <strong>${formatDateDisplay(log.requestedDate)}</strong>` : formatDateDisplay(log.currentDate)}</td>
+                <td style="font-size:0.82rem; max-width:220px;">${log.reason || '—'}</td>
+                <td><span class="badge" style="background:${log.status === 'Approved' ? '#dcfce7' : log.status === 'Pending Review' ? '#fef3c7' : '#f1f5f9'}; color:${log.status === 'Approved' ? '#166534' : log.status === 'Pending Review' ? '#92400e' : '#334155'};">${log.status}</span></td>
+                <td style="font-size:0.78rem; color:var(--text-muted);">${log.reviewedBy || '—'}<br>${log.reviewedAt !== '—' ? log.reviewedAt : log.requestedAt}</td>
+              </tr>
+            `).join('') : `
+              <tr><td colspan="7" style="text-align:center; padding:24px; color:var(--text-muted);">No cancellation or reschedule request logs yet.</td></tr>
+            `}
           </tbody>
         </table>
       </div>
@@ -4175,27 +4222,44 @@ function adminChangeReservationStatus(id, newStatus, selectEl) {
   const reservation = MPRStore.get().reservations.find(item => item.id === id);
   if (!reservation) return;
 
+  // Revert dropdown visually until administrator confirms the status change
   if (selectEl) {
-    selectEl.className = `admin-status-dropdown admin-res-status-${newStatus.toLowerCase()}`;
+    selectEl.value = reservation.status;
+    selectEl.className = `admin-status-dropdown admin-res-status-${(reservation.status || 'pending').toLowerCase()}`;
   }
+  if (newStatus === reservation.status) return;
 
-  const updates = { status: newStatus };
-  if (newStatus === 'Cancelled') {
-    updates.paymentStatus = reservation.amountPaid > 0 ? 'Refunded' : 'Cancelled';
-    updates.cancellationReason = 'Cancelled by administrator';
-  } else if (newStatus === 'Confirmed' && reservation.paymentStatus === 'Cancelled') {
-    updates.paymentStatus = (reservation.balance && reservation.balance > 0) ? 'Pending Balance' : 'Paid';
-  } else if (newStatus === 'Completed') {
-    updates.paymentStatus = (reservation.balance && reservation.balance > 0) ? reservation.paymentStatus : 'Paid';
+  pendingReservationAction = { id, action: 'status_change', newStatus };
+  const icon = document.getElementById('res-action-modal-icon');
+  const title = document.getElementById('res-action-modal-title');
+  const body = document.getElementById('res-action-modal-body');
+  const execBtn = document.getElementById('btn-execute-reservation-action');
+  const isCancel = newStatus === 'Cancelled';
+
+  if (icon) {
+    icon.style.background = isCancel ? '#fee2e2' : '#e8f5ec';
+    icon.style.color = isCancel ? '#dc2626' : '#16a34a';
+    icon.innerHTML = isCancel
+      ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>'
+      : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"></polyline></svg>';
   }
-
-  MPRStore.updateReservation(id, updates);
-  showToast(`Reservation ${id} status updated to ${newStatus}!`, '✓');
-
-  const contentArea = document.getElementById('admin-content-area');
-  const prevScroll = contentArea ? contentArea.scrollTop : 0;
-  renderAdminView();
-  if (contentArea) contentArea.scrollTop = prevScroll;
+  if (title) title.textContent = `Confirm Status Change`;
+  if (execBtn) {
+    execBtn.textContent = `Yes, Change to ${newStatus}`;
+    execBtn.style.background = isCancel ? '#dc2626' : '#16a34a';
+    execBtn.style.borderColor = isCancel ? '#dc2626' : '#16a34a';
+  }
+  if (body) {
+    body.innerHTML = `
+      <div style="background:var(--bg-subtle, #f8faf9); border:1px solid var(--border-light, #e2e8e4); border-radius:10px; padding:14px; margin-bottom:14px; font-size:0.85rem;">
+        <div><strong>Reference No:</strong> ${reservation.id}</div>
+        <div><strong>Customer:</strong> ${reservation.customerName}</div>
+        <div><strong>Current Status:</strong> ${reservation.status} → <strong>New Status:</strong> ${newStatus}</div>
+      </div>
+      <p style="margin:0; font-size:0.84rem; color:var(--text-body);">Are you sure you want to change this reservation's status to <strong>${newStatus}</strong>?</p>
+    `;
+  }
+  openModal('modal-confirm-reservation-action');
 }
 
 let pendingReservationAction = null;
@@ -4327,7 +4391,7 @@ function executeReservationActionConfirmed() {
     return;
   }
 
-  const { id, action } = pendingReservationAction;
+  const { id, action, newStatus, decision } = pendingReservationAction;
   pendingReservationAction = null;
   closeModal('modal-confirm-reservation-action');
 
@@ -4337,7 +4401,22 @@ function executeReservationActionConfirmed() {
   const contentArea = document.getElementById('admin-content-area');
   const prevScroll = contentArea ? contentArea.scrollTop : 0;
 
-  if (action === 'accept') {
+  if (action === 'review_request') {
+    const result = MPRStore.reviewReservationRequest(id, decision);
+    showToast((result && result.message) || 'Request updated.', result && result.success && decision === 'approve' ? '✓' : 'ℹ');
+  } else if (action === 'status_change') {
+    const updates = { status: newStatus };
+    if (newStatus === 'Cancelled') {
+      updates.paymentStatus = reservation.amountPaid > 0 ? 'Refunded' : 'Cancelled';
+      updates.cancellationReason = 'Cancelled by administrator';
+    } else if (newStatus === 'Confirmed' && reservation.paymentStatus === 'Cancelled') {
+      updates.paymentStatus = (reservation.balance && reservation.balance > 0) ? 'Pending Balance' : 'Paid';
+    } else if (newStatus === 'Completed') {
+      updates.paymentStatus = (reservation.balance && reservation.balance > 0) ? reservation.paymentStatus : 'Paid';
+    }
+    MPRStore.updateReservation(id, updates);
+    showToast(`Reservation ${id} status updated to ${newStatus}!`, '✓');
+  } else if (action === 'accept') {
     const updates = { status: 'Confirmed' };
     if (reservation.paymentStatus === 'Cancelled' || !reservation.paymentStatus) {
       updates.paymentStatus = (reservation.balance && reservation.balance > 0) ? 'Pending Balance' : 'Paid';
@@ -6914,16 +6993,59 @@ function openReservationDetailModal(id) {
 
 function adminReviewCustomerRequest(id, decision) {
   if (!requireAdminAuthentication()) return;
-  const result = MPRStore.reviewReservationRequest(id, decision);
-  if (!result || !result.success) {
-    showToast((result && result.message) || 'Could not process request.', '!');
-    return;
+  const reservation = MPRStore.get().reservations.find(item => item.id === id);
+  if (!reservation || !reservation.pendingAction) return;
+
+  const isApprove = decision === 'approve';
+  const isResched = reservation.pendingAction === 'reschedule_requested';
+  pendingReservationAction = { id, action: 'review_request', decision };
+
+  const icon = document.getElementById('res-action-modal-icon');
+  const title = document.getElementById('res-action-modal-title');
+  const body = document.getElementById('res-action-modal-body');
+  const execBtn = document.getElementById('btn-execute-reservation-action');
+  const isDanger = (isApprove && !isResched) || (!isApprove && isResched);
+
+  if (icon) {
+    icon.style.background = isDanger ? '#fee2e2' : '#e8f5ec';
+    icon.style.color = isDanger ? '#dc2626' : '#16a34a';
+    icon.innerHTML = isDanger
+      ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>'
+      : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"></polyline></svg>';
   }
-  showToast(result.message, decision === 'approve' ? '✓' : 'ℹ');
-  const contentArea = document.getElementById('admin-content-area');
-  const prevScroll = contentArea ? contentArea.scrollTop : 0;
-  renderAdminView();
-  if (contentArea) contentArea.scrollTop = prevScroll;
+
+  const actionTitle = isResched
+    ? (isApprove ? 'Approve Reschedule Request' : 'Cancel Reschedule Request')
+    : (isApprove ? 'Approve Cancellation Request' : 'Cancel Cancellation Request');
+  const btnText = isResched
+    ? (isApprove ? 'Yes, Reschedule Booking' : 'Yes, Cancel Resched Request')
+    : (isApprove ? 'Yes, Approve Cancellation' : 'Yes, Cancel Cancel Request');
+
+  if (title) title.textContent = actionTitle;
+  if (execBtn) {
+    execBtn.textContent = btnText;
+    execBtn.style.background = isDanger ? '#dc2626' : '#16a34a';
+    execBtn.style.borderColor = isDanger ? '#dc2626' : '#16a34a';
+  }
+  if (body) {
+    body.innerHTML = `
+      <div style="background:var(--bg-subtle, #f8faf9); border:1px solid var(--border-light, #e2e8e4); border-radius:10px; padding:14px; margin-bottom:14px; font-size:0.85rem;">
+        <div><strong>Reference No:</strong> ${reservation.id}</div>
+        <div><strong>Customer:</strong> ${reservation.customerName}</div>
+        <div><strong>Current Date:</strong> ${formatDateDisplay(reservation.date)}</div>
+        ${isResched ? `<div><strong>Requested New Date:</strong> ${formatDateDisplay(reservation.requestedDate)}</div>` : ''}
+        <div><strong>Reason:</strong> ${reservation.requestedReason || '—'}</div>
+      </div>
+      <p style="margin:0; font-size:0.84rem; color:var(--text-body);">
+        ${isApprove
+          ? (isResched
+              ? `Are you sure you want to reschedule this booking to <strong>${formatDateDisplay(reservation.requestedDate)}</strong> and notify the customer via SMS?`
+              : `Are you sure you want to approve this cancellation, refund any paid amount, and notify the customer via SMS?`)
+          : `Are you sure you want to cancel the user's ${isResched ? 'reschedule' : 'cancellation'} request? The booking will remain active on <strong>${formatDateDisplay(reservation.date)}</strong> and the customer will be notified via SMS.`}
+      </p>
+    `;
+  }
+  openModal('modal-confirm-reservation-action');
 }
 
 // 3. Reschedule & Cancel Modals (Reason + 2-Step Confirmation + Admin Review)

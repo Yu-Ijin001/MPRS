@@ -1862,22 +1862,22 @@ function renderCustomerHome(container) {
     </section>
 
     <!-- Separated Wide Resort Location Section Below -->
-    <section class="home-location-section" id="resort-location-section" style="padding:48px 24px; border-bottom:1px solid var(--border-light);">
-      <div class="section-head" style="text-align:center; max-width:780px; margin:0 auto 28px;">
+    <section class="home-location-section" id="resort-location-section" style="padding:36px 24px; border-bottom:1px solid var(--border-light);">
+      <div class="section-head" style="text-align:center; max-width:740px; margin:0 auto 22px;">
         <div class="section-tag" style="background:#dcfce7; color:#15803d;">📍 Exact Pin Location</div>
         <h2 class="section-title">Resort Location</h2>
         <p class="section-desc">Find us easily at Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City.</p>
       </div>
 
-      <div style="max-width:1280px; width:96%; margin:0 auto;">
-        <div class="home-cal-card" style="width:100%; max-width:100%; margin:0; border-radius:18px; border:1px solid var(--border-medium); padding:26px 28px; box-shadow:0 8px 30px rgba(0,0,0,0.06); display:flex; flex-direction:column; box-sizing:border-box;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding-bottom:14px; margin-bottom:16px; border-bottom:1px solid var(--border-light);">
+      <div style="max-width:1080px; width:94%; margin:0 auto;">
+        <div class="home-cal-card" style="width:100%; max-width:100%; margin:0; border-radius:18px; border:1px solid var(--border-medium); padding:20px 24px; box-shadow:0 8px 30px rgba(0,0,0,0.06); display:flex; flex-direction:column; box-sizing:border-box;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; padding-bottom:12px; margin-bottom:14px; border-bottom:1px solid var(--border-light);">
             <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-              <a href="${googleMapsPinUrl}" target="_blank" rel="noopener noreferrer" title="Click to open pin in Google Maps" style="width:40px; height:40px; border-radius:10px; background:#dcfce7; color:#15803d; display:flex; align-items:center; justify-content:center; flex-shrink:0; text-decoration:none; border:1px solid #86efac;">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              <a href="${googleMapsPinUrl}" target="_blank" rel="noopener noreferrer" title="Click to open pin in Google Maps" style="width:38px; height:38px; border-radius:10px; background:#dcfce7; color:#15803d; display:flex; align-items:center; justify-content:center; flex-shrink:0; text-decoration:none; border:1px solid #86efac;">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
               </a>
               <div style="min-width:0;">
-                <a href="${googleMapsPinUrl}" target="_blank" rel="noopener noreferrer" style="font-weight:800; font-size:0.98rem; color:var(--text-title); text-decoration:none; display:block;">
+                <a href="${googleMapsPinUrl}" target="_blank" rel="noopener noreferrer" style="font-weight:800; font-size:0.96rem; color:var(--text-title); text-decoration:none; display:block;">
                   Michael's Private Resort
                 </a>
                 <div style="font-size:0.78rem; color:var(--text-muted);">Palmera Spring 4, Caloocan City</div>
@@ -1886,8 +1886,8 @@ function renderCustomerHome(container) {
             <a href="${googleMapsPinUrl}" target="_blank" rel="noopener noreferrer" style="font-size:0.72rem; font-weight:700; text-transform:uppercase; color:#15803d; background:#dcfce7; padding:4px 10px; border-radius:99px; border:1px solid #86efac; text-decoration:none;">Verified Pin ↗</a>
           </div>
 
-          <div class="calendar-widget" style="padding:14px; border-radius:14px;">
-            <div style="position:relative; width:100%; height:420px; border-radius:10px; overflow:hidden; border:1px solid var(--border-light); background:#e2e8f0;">
+          <div class="calendar-widget" style="padding:12px; border-radius:14px;">
+            <div style="position:relative; width:100%; height:320px; border-radius:10px; overflow:hidden; border:1px solid var(--border-light); background:#e2e8f0;">
               <iframe
                 title="Michael's Private Resort, Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City"
                 src="${googleMapsEmbedUrl}"
@@ -7058,6 +7058,77 @@ function viewDigitalReceipt(resId) {
   `;
 
   openModal('modal-receipt');
+}
+
+function inspectProofDocument(id, kind) {
+  if (!requireReservationAccess(id, { type: 'view', reservationId: id })) return;
+  const res = (MPRStore.get().reservations || []).find(r => r.id === id);
+  if (!res) return;
+  if (kind === 'id') {
+    openGalleryLightbox(
+      res.validIdUrl || 'assets/images/resort_common.jpg',
+      `Valid ID (${res.idType || 'Government ID'})`,
+      `Booking: ${res.id} • Guest: ${res.customerName || 'Guest'}`
+    );
+  } else {
+    openGalleryLightbox(
+      res.proofOfPaymentUrl || 'assets/images/resort_hero.jpg',
+      'GCash Payment Proof',
+      `Booking: ${res.id} • GCash Ref: ${res.gcashRefNumber || 'N/A'}`
+    );
+  }
+}
+
+function openCustomerProofsModal(id) {
+  if (!requireReservationAccess(id, { type: 'view', reservationId: id })) return;
+  const data = MPRStore.get();
+  const res = (data.reservations || []).find(r => r.id === id);
+  if (!res) return;
+
+  const proofUrl = res.proofOfPaymentUrl || 'assets/images/resort_hero.jpg';
+  const idUrl = res.validIdUrl || 'assets/images/resort_common.jpg';
+  const content = document.getElementById('res-detail-content');
+  if (!content) return;
+
+  content.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:8px;">
+      <div>
+        <h3 style="font-size:1.2rem; color:var(--text-title); font-weight:700; margin:0;">Submitted Proofs — ${res.id}</h3>
+        <span style="font-size:0.8rem; color:var(--text-muted);">${formatDateDisplay(res.date)} • GCash Ref: <strong style="font-family:monospace;">${res.gcashRefNumber || 'N/A'}</strong></span>
+      </div>
+      <button class="btn-secondary" style="font-size:0.8rem;" onclick="closeModal('modal-res-detail'); viewDigitalReceipt('${res.id}');">View Receipt</button>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-bottom:16px;">
+      <div style="padding:12px; background:#f8faf9; border:1px solid var(--border-light); border-radius:10px;">
+        <div style="font-size:0.8rem; font-weight:700; color:var(--text-title); margin-bottom:8px;">GCash Proof of Payment</div>
+        <div style="width:100%; height:190px; border-radius:8px; overflow:hidden; border:1px solid var(--border-medium); cursor:pointer; background:#f1f5f9;" onclick="inspectProofDocument('${res.id}', 'proof')">
+          <img src="${proofUrl}" alt="GCash Proof of Payment" style="width:100%; height:100%; object-fit:contain;" />
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:0.75rem; color:var(--text-muted);">
+          <span>Click image to inspect</span>
+          <a href="${proofUrl}" download="gcash-proof-${res.id}.png" style="color:var(--primary); font-weight:600; text-decoration:none;">Download</a>
+        </div>
+      </div>
+
+      <div style="padding:12px; background:#f8faf9; border:1px solid var(--border-light); border-radius:10px;">
+        <div style="font-size:0.8rem; font-weight:700; color:var(--text-title); margin-bottom:8px;">Valid ID (${res.idType || 'Government ID'})</div>
+        <div style="width:100%; height:190px; border-radius:8px; overflow:hidden; border:1px solid var(--border-medium); cursor:pointer; background:#f1f5f9;" onclick="inspectProofDocument('${res.id}', 'id')">
+          <img src="${idUrl}" alt="Valid ID Photo" style="width:100%; height:100%; object-fit:contain;" />
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:0.75rem; color:var(--text-muted);">
+          <span>Click image to inspect</span>
+          <a href="${idUrl}" download="valid-id-${res.id}.png" style="color:var(--primary); font-weight:600; text-decoration:none;">Download</a>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end;">
+      <button class="btn-secondary" onclick="closeModal('modal-res-detail')">Close</button>
+    </div>
+  `;
+
+  openModal('modal-res-detail');
 }
 
 // 2. Reservation Detail Modal

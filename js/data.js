@@ -1372,16 +1372,16 @@ const MPRStore = {
       createdAt: resObj.createdAt
     });
 
-    // Build detailed, corporate-grade booking confirmation SMS
+    // Build detailed, corporate-grade booking confirmation SMS (GSM-7 ASCII for reliable carrier delivery)
     const resortName = (data.resort && data.resort.name) ? data.resort.name : "Michael's Private Resort";
     const resortLocation = (data.resort && data.resort.location) ? data.resort.location : "Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City";
     const resortPhone = (data.resort && data.resort.contactPhone) ? data.resort.contactPhone : "(0916) 520 3311";
 
     const paySummary = isFull
-      ? `Payment: ₱${resObj.amountPaid.toLocaleString('en-PH')} (Full Payment via ${resObj.paymentMethod || 'GCash'})\nBalance: ₱0 (Fully Settled)`
-      : `Downpayment: ₱${resObj.amountPaid.toLocaleString('en-PH')} (via ${resObj.paymentMethod || 'GCash'})\nBalance: ₱${resObj.balance.toLocaleString('en-PH')} (Payable upon check-in)`;
+      ? `Payment: PHP ${resObj.amountPaid.toLocaleString('en-PH')} (Full Payment via ${resObj.paymentMethod || 'GCash'})\nBalance: PHP 0 (Fully Settled)`
+      : `Downpayment: PHP ${resObj.amountPaid.toLocaleString('en-PH')} (via ${resObj.paymentMethod || 'GCash'})\nBalance: PHP ${resObj.balance.toLocaleString('en-PH')} (Payable upon check-in)`;
 
-    const detailedSmsMessage = `${resortName.toUpperCase()} — Booking Confirmation\n\nDear ${resObj.customerName},\nYour exclusive day-use reservation is confirmed:\n\nReference No.: ${resObj.id}\nDate: ${resObj.date}\nSchedule: 8:00 AM - 8:00 PM (12-Hr Exclusive Day Use)\nGuests: ${resObj.guests} pax\n${paySummary}\nInclusions: Private Pool, Videoke, Kitchen w/ Stove, Pavilion Lounge, Restroom & Shower\nLocation: ${resortLocation}\n\nGate Pass: Present this SMS upon arrival.\nContact: ${resortPhone}`;
+    const detailedSmsMessage = `${resortName.toUpperCase()} - Booking Confirmation\n\nDear ${resObj.customerName},\nYour exclusive day-use reservation is confirmed:\n\nReference No.: ${resObj.id}\nDate: ${resObj.date}\nSchedule: 8:00 AM - 8:00 PM (12-Hr Exclusive Day Use)\nGuests: ${resObj.guests} pax\n${paySummary}\nInclusions: Private Pool, Videoke, Kitchen w/ Stove, Pavilion Lounge, Restroom & Shower\nLocation: ${resortLocation}\n\nGate Pass: Present this SMS upon arrival.\nContact: ${resortPhone}`;
 
     const waPayInfo = isFull
       ? `• *Payment:* ₱${resObj.amountPaid.toLocaleString('en-PH')} (Full Payment via ${resObj.paymentMethod || 'GCash'})\n• *Remaining Balance:* ₱0 (Fully Settled)`
@@ -1540,8 +1540,8 @@ const MPRStore = {
         const isRejected = Boolean(updates.isRejected || /reject/i.test(updates.cancellationReason || ''));
         const reason = updates.cancellationReason || (isRejected ? 'Rejected by administrator' : 'Cancelled upon request');
         const cancelSms = isRejected
-          ? `MICHAEL'S PRIVATE RESORT — Reservation Declined\n\nDear ${updatedRes.customerName},\nWe regret to inform you that your reservation could not be accommodated.\n\nReference No.: ${id}\nReserved Date: ${updatedRes.date} (8:00 AM - 8:00 PM)\nReason: ${reason}\n\nFor assistance or rebooking, please contact ${resortPhone}.`
-          : `MICHAEL'S PRIVATE RESORT — Reservation Cancelled\n\nDear ${updatedRes.customerName},\nThis confirms that your reservation has been cancelled.\n\nReference No.: ${id}\nReserved Date: ${updatedRes.date} (8:00 AM - 8:00 PM)\nReason: ${reason}\n\nFor inquiries, please contact ${resortPhone}.`;
+          ? `MICHAEL'S PRIVATE RESORT - Reservation Declined\n\nDear ${updatedRes.customerName},\nWe regret to inform you that your reservation could not be accommodated.\n\nReference No.: ${id}\nReserved Date: ${updatedRes.date} (8:00 AM - 8:00 PM)\nReason: ${reason}\n\nFor assistance or rebooking, please contact ${resortPhone}.`
+          : `MICHAEL'S PRIVATE RESORT - Reservation Cancelled\n\nDear ${updatedRes.customerName},\nThis confirms that your reservation has been cancelled.\n\nReference No.: ${id}\nReserved Date: ${updatedRes.date} (8:00 AM - 8:00 PM)\nReason: ${reason}\n\nFor inquiries, please contact ${resortPhone}.`;
 
         if (updatedRes.phone && updatedRes.phone !== 'N/A') {
           pendingSms.push({
@@ -1576,9 +1576,9 @@ const MPRStore = {
       // Send Refund Confirmation SMS whenever marked Refunded (on cancel or payment status update)
       const isNowRefunded = updates.paymentStatus === 'Refunded' || (updates.status === 'Cancelled' && prevAmountPaid > 0);
       if (isNowRefunded && prevPaymentStatus !== 'Refunded' && updatedRes.phone && updatedRes.phone !== 'N/A') {
-        const refundAmtText = prevAmountPaid > 0 ? `₱${prevAmountPaid.toLocaleString('en-PH')}` : 'Full Eligible Amount';
+        const refundAmtText = prevAmountPaid > 0 ? `PHP ${prevAmountPaid.toLocaleString('en-PH')}` : 'Full Eligible Amount';
         const refundMethod = updatedRes.paymentMethod || 'GCash';
-        const refundSms = `MICHAEL'S PRIVATE RESORT — Refund Confirmation\n\nDear ${updatedRes.customerName},\nYour refund for your cancelled reservation has been confirmed and processed.\n\nReference No.: ${id}\nReserved Date: ${updatedRes.date}\nRefund Amount: ${refundAmtText} (via ${refundMethod})\n\nFor questions, please contact ${resortPhone}.`;
+        const refundSms = `MICHAEL'S PRIVATE RESORT - Refund Confirmation\n\nDear ${updatedRes.customerName},\nYour refund for your cancelled reservation has been confirmed and processed.\n\nReference No.: ${id}\nReserved Date: ${updatedRes.date}\nRefund Amount: ${refundAmtText} (via ${refundMethod})\n\nFor questions, please contact ${resortPhone}.`;
         pendingSms.push({
           recipient: updatedRes.customerName,
           phone: updatedRes.phone,
@@ -1594,7 +1594,7 @@ const MPRStore = {
             recipient: updatedRes.customerName,
             phone: updatedRes.phone,
             type: 'Rescheduling Notification',
-            message: `MICHAEL'S PRIVATE RESORT — Reschedule Confirmed\n\nDear ${updatedRes.customerName},\nYour reservation (${id}) has been moved to ${updates.date} (8:00 AM - 8:00 PM).\nInfo: ${resortPhone}`,
+            message: `MICHAEL'S PRIVATE RESORT - Reschedule Confirmed\n\nDear ${updatedRes.customerName},\nYour reservation (${id}) has been moved to ${updates.date} (8:00 AM - 8:00 PM).\nInfo: ${resortPhone}`,
             bookingRef: id
           });
         }
@@ -1615,14 +1615,14 @@ const MPRStore = {
           const paidAmt = Number(updatedRes.amountPaid) || 0;
           const balAmt = Number(updatedRes.balance) || 0;
           const confirmPayLine = balAmt <= 0
-            ? `Payment: ₱${paidAmt.toLocaleString('en-PH')} (Fully Settled | Balance: ₱0)`
-            : `Downpayment: ₱${paidAmt.toLocaleString('en-PH')} | Balance: ₱${balAmt.toLocaleString('en-PH')} (Payable upon check-in)`;
+            ? `Payment: PHP ${paidAmt.toLocaleString('en-PH')} (Fully Settled | Balance: PHP 0)`
+            : `Downpayment: PHP ${paidAmt.toLocaleString('en-PH')} | Balance: PHP ${balAmt.toLocaleString('en-PH')} (Payable upon check-in)`;
 
           pendingSms.push({
             recipient: updatedRes.customerName,
             phone: updatedRes.phone,
             type: 'Booking Confirmation',
-            message: `${resortName.toUpperCase()} — Booking Confirmed by Admin\n\nDear ${updatedRes.customerName},\nYour reservation has been reviewed and CONFIRMED:\n\nReference No.: ${id}\nDate: ${updatedRes.date}\nSchedule: 8:00 AM - 8:00 PM (12-Hr Exclusive Day Use)\nGuests: ${updatedRes.guests || 1} pax\n${confirmPayLine}\nLocation: ${resortLocation}\n\nGate Pass: Present this SMS upon arrival.\nContact: ${resortPhone}`,
+            message: `${resortName.toUpperCase()} - Booking Confirmed by Admin\n\nDear ${updatedRes.customerName},\nYour reservation has been reviewed and CONFIRMED:\n\nReference No.: ${id}\nDate: ${updatedRes.date}\nSchedule: 8:00 AM - 8:00 PM (12-Hr Exclusive Day Use)\nGuests: ${updatedRes.guests || 1} pax\n${confirmPayLine}\nLocation: ${resortLocation}\n\nGate Pass: Present this SMS upon arrival.\nContact: ${resortPhone}`,
             bookingRef: id
           });
         }
@@ -1749,19 +1749,19 @@ const MPRStore = {
 
       const resortLocation = (data.resort && data.resort.location) ? data.resort.location : 'Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City';
       const bal = Number(res.balance) || 0;
-      const balLine = bal > 0 ? `\nRemaining Balance: ₱${bal.toLocaleString('en-PH')} (Payable upon check-in)` : '\nPayment Status: Fully Paid (₱0 Balance)';
+      const balLine = bal > 0 ? `\nRemaining Balance: PHP ${bal.toLocaleString('en-PH')} (Payable upon check-in)` : '\nPayment Status: Fully Paid (PHP 0 Balance)';
 
       let type = 'Booking Reminder';
       let msg = '';
       if (diffDays === 0) {
         type = "Today's Check-In Reminder";
-        msg = `MICHAEL'S PRIVATE RESORT — Today's Check-In Reminder\n\nDear ${res.customerName},\nYour exclusive day-use reservation is TODAY!\n\nReference No.: ${res.id}\nDate: ${res.date}\nSchedule: 8:00 AM - 8:00 PM (12-Hr Exclusive Day Use)${balLine}\nLocation: ${resortLocation}\n\nPlease present this SMS at the gate. Contact: ${resortPhone}`;
+        msg = `MICHAEL'S PRIVATE RESORT - Today's Check-In Reminder\n\nDear ${res.customerName},\nYour exclusive day-use reservation is TODAY!\n\nReference No.: ${res.id}\nDate: ${res.date}\nSchedule: 8:00 AM - 8:00 PM (12-Hr Exclusive Day Use)${balLine}\nLocation: ${resortLocation}\n\nPlease present this SMS at the gate. Contact: ${resortPhone}`;
       } else if (diffDays === 1) {
         type = "Tomorrow's Booking Reminder";
-        msg = `MICHAEL'S PRIVATE RESORT — Tomorrow's Booking Reminder\n\nDear ${res.customerName},\nThis is a courtesy reminder that your exclusive day-use reservation is TOMORROW.\n\nReference No.: ${res.id}\nDate: ${res.date}\nSchedule: 8:00 AM - 8:00 PM (12-Hr Exclusive Day Use)${balLine}\nLocation: ${resortLocation}\n\nWe look forward to welcoming you. Contact: ${resortPhone}`;
+        msg = `MICHAEL'S PRIVATE RESORT - Tomorrow's Booking Reminder\n\nDear ${res.customerName},\nThis is a courtesy reminder that your exclusive day-use reservation is TOMORROW.\n\nReference No.: ${res.id}\nDate: ${res.date}\nSchedule: 8:00 AM - 8:00 PM (12-Hr Exclusive Day Use)${balLine}\nLocation: ${resortLocation}\n\nWe look forward to welcoming you. Contact: ${resortPhone}`;
       } else {
         type = `Upcoming Booking Reminder (${diffDays} Days)`;
-        msg = `MICHAEL'S PRIVATE RESORT — Upcoming Booking Reminder\n\nDear ${res.customerName},\nYour exclusive day-use reservation is coming up in ${diffDays} days.\n\nReference No.: ${res.id}\nDate: ${res.date}\nSchedule: 8:00 AM - 8:00 PM (12-Hr Exclusive Day Use)${balLine}\nLocation: ${resortLocation}\n\nContact: ${resortPhone}`;
+        msg = `MICHAEL'S PRIVATE RESORT - Upcoming Booking Reminder\n\nDear ${res.customerName},\nYour exclusive day-use reservation is coming up in ${diffDays} days.\n\nReference No.: ${res.id}\nDate: ${res.date}\nSchedule: 8:00 AM - 8:00 PM (12-Hr Exclusive Day Use)${balLine}\nLocation: ${resortLocation}\n\nContact: ${resortPhone}`;
       }
 
       sentMap[key] = new Date().toISOString();

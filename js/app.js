@@ -1789,7 +1789,7 @@ function renderCustomerHome(container) {
       const exactCoords = `${lat},${lng}`;
       const googleMapsPinUrl = `https://www.google.com/maps/search/?api=1&query=${exactCoords}`;
       const googleMapsDirectionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${exactCoords}`;
-      const googleMapsEmbedUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${lng - 0.003},${lat - 0.0025},${lng + 0.003},${lat + 0.0025}&layer=mapnik&marker=${lat},${lng}`;
+      const googleMapsEmbedUrl = `https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1929.0!2d${lng}!3d${lat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMTTCsDQ1JzMzLjgiTiAxMjHCsDAyJzE5LjMiRQ!5e0!3m2!1sen!2sph!4v1700000000000!5m2!1sen!2sph`;
 
       return `
     <section class="home-calendar-section" id="availability-section" style="padding:48px 24px; border-top:1px solid var(--border-light); border-bottom:1px solid var(--border-light);">

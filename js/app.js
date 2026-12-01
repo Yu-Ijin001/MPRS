@@ -2713,7 +2713,6 @@ function openOtpModal(targetEmail, name) {
       box.setAttribute('autocomplete', 'one-time-code');
     }
   }
-  const errEl = document.getElementById('otp-error-msg');
   if (errEl) errEl.textContent = '';
 
   // Setup input auto-advance and keyboard handlers

@@ -1784,14 +1784,12 @@ function renderCustomerHome(container) {
 
     <!-- Combined Side-by-Side Section: Live Availability Calendar + Google Maps Pin Location -->
     ${(() => {
-      const exactPinLocation = "Michael's Private Resort, Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City";
-      const geocodeTarget = "Beverly Hills St., Palmera Spring 4, Caloocan City";
+      const geocodeTarget = "Michael's Private Resort, Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City";
       const exactCoords = "14.7593962,121.0387011";
-      const embedQuery = encodeURIComponent(`${exactCoords} (${exactPinLocation})`);
       const searchPinQuery = encodeURIComponent(geocodeTarget);
-      const googleMapsPinUrl = `https://www.google.com/maps/search/?api=1&query=${searchPinQuery}`;
+      const googleMapsPinUrl = `https://www.google.com/maps/search/?api=1&query=${exactCoords}`;
       const googleMapsDirectionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${exactCoords}`;
-      const googleMapsEmbedUrl = `https://maps.google.com/maps?q=${embedQuery}&ll=${exactCoords}&t=&z=18&ie=UTF8&iwloc=B&output=embed`;
+      const googleMapsEmbedUrl = `https://www.google.com/maps?q=${exactCoords}&hl=en&z=18&output=embed`;
 
       return `
     <section class="home-calendar-section" id="availability-section" style="padding:48px 24px; border-top:1px solid var(--border-light); border-bottom:1px solid var(--border-light);">

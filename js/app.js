@@ -3133,20 +3133,60 @@ function selectPaymentType(type) {
   renderCustomerView();
 }
 
+function compressProofImageDataUrl(dataUrl, maxDim = 900, quality = 0.72) {
+  return new Promise((resolve) => {
+    if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+      resolve(dataUrl);
+      return;
+    }
+    const img = new Image();
+    img.onload = function () {
+      let { width, height } = img;
+      if (width > maxDim || height > maxDim) {
+        if (width >= height) {
+          height = Math.round((height * maxDim) / width);
+          width = maxDim;
+        } else {
+          width = Math.round((width * maxDim) / height);
+          height = maxDim;
+        }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(dataUrl);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+      try {
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      } catch (err) {
+        resolve(dataUrl);
+      }
+    };
+    img.onerror = function () { resolve(dataUrl); };
+    img.src = dataUrl;
+  });
+}
+
 function handleProofFileUpload(event) {
   const file = event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = function (e) {
-    AppState.bookingWizard.proofOfPaymentUrl = e.target.result;
+  reader.onload = async function (e) {
+    const rawDataUrl = e.target.result;
+    const compressedUrl = await compressProofImageDataUrl(rawDataUrl);
+    AppState.bookingWizard.proofOfPaymentUrl = compressedUrl;
     AppState.bookingWizard.proofOfPaymentName = file.name;
     const preview = document.getElementById('bw-proof-preview');
     if (preview) {
-      preview.innerHTML = `<img src="${e.target.result}" alt="Proof Preview" />`;
+      preview.innerHTML = `<img src="${compressedUrl}" alt="Proof Preview" />`;
     }
     // Automatically trigger Optical Character Recognition (OCR) to read GCash Ref No.
     if (typeof scanGcashReceiptOCR === 'function') {
-      scanGcashReceiptOCR(e.target.result);
+      scanGcashReceiptOCR(rawDataUrl);
     }
   };
   reader.readAsDataURL(file);
@@ -3156,12 +3196,13 @@ function handleValidIdFileUpload(event) {
   const file = event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = function (e) {
-    AppState.bookingWizard.validIdUrl = e.target.result;
+  reader.onload = async function (e) {
+    const compressedUrl = await compressProofImageDataUrl(e.target.result);
+    AppState.bookingWizard.validIdUrl = compressedUrl;
     AppState.bookingWizard.validIdName = file.name;
     const preview = document.getElementById('bw-id-preview');
     if (preview) {
-      preview.innerHTML = `<img src="${e.target.result}" alt="ID Preview" />`;
+      preview.innerHTML = `<img src="${compressedUrl}" alt="ID Preview" />`;
     }
   };
   reader.readAsDataURL(file);
@@ -7138,8 +7179,10 @@ function openCustomerProofsModal(id) {
   const res = (data.reservations || []).find(r => r.id === id);
   if (!res) return;
 
-  const proofUrl = res.proofOfPaymentUrl || 'assets/images/resort_hero.jpg';
-  const idUrl = res.validIdUrl || 'assets/images/resort_common.jpg';
+  const hasRealProof = Boolean(res.proofOfPaymentUrl && !String(res.proofOfPaymentUrl).includes('assets/images/resort_'));
+  const hasRealId = Boolean(res.validIdUrl && !String(res.validIdUrl).includes('assets/images/resort_'));
+  const proofUrl = hasRealProof ? res.proofOfPaymentUrl : '';
+  const idUrl = hasRealId ? res.validIdUrl : '';
   const content = document.getElementById('res-detail-content');
   if (!content) return;
 
@@ -7152,32 +7195,40 @@ function openCustomerProofsModal(id) {
       <button class="btn-secondary" style="font-size:0.8rem;" onclick="closeModal('modal-res-detail'); viewDigitalReceipt('${res.id}');">View Receipt</button>
     </div>
 
-    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-bottom:16px;">
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px;">
       <div style="padding:12px; background:#f8faf9; border:1px solid var(--border-light); border-radius:10px;">
         <div style="font-size:0.8rem; font-weight:700; color:var(--text-title); margin-bottom:8px;">GCash Proof of Payment</div>
-        <div style="width:100%; height:190px; border-radius:8px; overflow:hidden; border:1px solid var(--border-medium); cursor:pointer; background:#f1f5f9;" onclick="inspectProofDocument('${res.id}', 'proof')">
-          <img src="${proofUrl}" alt="GCash Proof of Payment" style="width:100%; height:100%; object-fit:contain;" />
-        </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:0.75rem; color:var(--text-muted);">
-          <span>Click image to inspect</span>
-          <a href="${proofUrl}" download="gcash-proof-${res.id}.png" style="color:var(--primary); font-weight:600; text-decoration:none;">Download</a>
-        </div>
+        ${hasRealProof ? `
+          <div style="width:100%; height:190px; border-radius:8px; overflow:hidden; border:1px solid var(--border-medium); cursor:pointer; background:#f1f5f9;" onclick="inspectProofDocument('${res.id}', 'proof')">
+            <img src="${proofUrl}" alt="GCash Proof of Payment" style="width:100%; height:100%; object-fit:contain;" />
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:0.75rem; color:var(--text-muted);">
+            <span>Click image to inspect</span>
+            <a href="${proofUrl}" download="gcash-proof-${res.id}.jpg" style="color:var(--primary); font-weight:600; text-decoration:none;">Download</a>
+          </div>
+        ` : `
+          <div style="width:100%; height:190px; border-radius:8px; border:1px dashed var(--border-medium); background:#f1f5f9; display:flex; align-items:center; justify-content:center; text-align:center; padding:12px; font-size:0.8rem; color:var(--text-muted);">
+            No GCash proof image uploaded for this booking.
+          </div>
+        `}
       </div>
 
       <div style="padding:12px; background:#f8faf9; border:1px solid var(--border-light); border-radius:10px;">
         <div style="font-size:0.8rem; font-weight:700; color:var(--text-title); margin-bottom:8px;">Valid ID (${res.idType || 'Government ID'})</div>
-        <div style="width:100%; height:190px; border-radius:8px; overflow:hidden; border:1px solid var(--border-medium); cursor:pointer; background:#f1f5f9;" onclick="inspectProofDocument('${res.id}', 'id')">
-          <img src="${idUrl}" alt="Valid ID Photo" style="width:100%; height:100%; object-fit:contain;" />
-        </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:0.75rem; color:var(--text-muted);">
-          <span>Click image to inspect</span>
-          <a href="${idUrl}" download="valid-id-${res.id}.png" style="color:var(--primary); font-weight:600; text-decoration:none;">Download</a>
-        </div>
+        ${hasRealId ? `
+          <div style="width:100%; height:190px; border-radius:8px; overflow:hidden; border:1px solid var(--border-medium); cursor:pointer; background:#f1f5f9;" onclick="inspectProofDocument('${res.id}', 'id')">
+            <img src="${idUrl}" alt="Valid ID Photo" style="width:100%; height:100%; object-fit:contain;" />
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:0.75rem; color:var(--text-muted);">
+            <span>Click image to inspect</span>
+            <a href="${idUrl}" download="valid-id-${res.id}.jpg" style="color:var(--primary); font-weight:600; text-decoration:none;">Download</a>
+          </div>
+        ` : `
+          <div style="width:100%; height:190px; border-radius:8px; border:1px dashed var(--border-medium); background:#f1f5f9; display:flex; align-items:center; justify-content:center; text-align:center; padding:12px; font-size:0.8rem; color:var(--text-muted);">
+            No Valid ID image uploaded for this booking.
+          </div>
+        `}
       </div>
-    </div>
-
-    <div style="display:flex; justify-content:flex-end;">
-      <button class="btn-secondary" onclick="closeModal('modal-res-detail')">Close</button>
     </div>
   `;
 

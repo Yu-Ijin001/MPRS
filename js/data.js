@@ -1378,6 +1378,7 @@ const MPRStore = {
     });
 
     this.save(data);
+    this.syncVerificationProofsToCloud(data);
 
     // Sync to TiDB Cloud microservices in background
     if (window.MPRApi) {
@@ -1930,6 +1931,28 @@ const MPRStore = {
     }).catch(err => console.warn('[TiDB Cloud] Request sync note:', err));
   },
 
+  syncVerificationProofsToCloud(dataArg) {
+    if (!window.MPRApi || typeof MPRApi.updateSettings !== 'function') return;
+    const data = dataArg || this.get();
+    const proofsMap = {};
+    (data.reservations || []).slice(0, 40).forEach(r => {
+      if (!r || !r.id) return;
+      const hasRealProof = r.proofOfPaymentUrl && !String(r.proofOfPaymentUrl).includes('assets/images/resort_');
+      const hasRealId = r.validIdUrl && !String(r.validIdUrl).includes('assets/images/resort_');
+      if (hasRealProof || hasRealId || r.gcashRefNumber || r.idType) {
+        proofsMap[r.id] = {
+          gcashRefNumber: r.gcashRefNumber || '',
+          idType: r.idType || '',
+          proofOfPaymentUrl: hasRealProof ? r.proofOfPaymentUrl : '',
+          validIdUrl: hasRealId ? r.validIdUrl : ''
+        };
+      }
+    });
+    MPRApi.updateSettings({
+      verificationProofsMapJson: JSON.stringify(proofsMap)
+    }).catch(err => console.warn('[TiDB Cloud] Proofs sync note:', err));
+  },
+
   deleteReservation(id) {
     const user = this.getCurrentUser();
     if (!user || user.role !== 'admin') {
@@ -2137,6 +2160,10 @@ const MPRStore = {
               paymentStatus: r.paymentStatus,
               status: r.status,
               receiptId: `RCPT-${(r.id || '').replace('MPR-', '')}`,
+              gcashRefNumber: r.gcashRefNumber || prev?.gcashRefNumber || '',
+              idType: r.idType || prev?.idType || 'Philippine National ID',
+              validIdUrl: r.validIdUrl || prev?.validIdUrl || '',
+              proofOfPaymentUrl: r.proofOfPaymentUrl || prev?.proofOfPaymentUrl || '',
               createdAt: r.createdAt,
               pendingAction: keepPending ? prev.pendingAction : null,
               requestedDate: keepPending ? prev.requestedDate : null,
@@ -2196,8 +2223,29 @@ const MPRStore = {
 
         // 3. Sync resort settings & persisted customer cancel/reschedule requests from TiDB Cloud
         if (setResult.ok && setResult.data) {
-          const { pendingRequestsMapJson, requestReviewLogsJson, ...resortOnlySettings } = setResult.data;
+          const { pendingRequestsMapJson, requestReviewLogsJson, verificationProofsMapJson, ...resortOnlySettings } = setResult.data;
           data.resort = { ...data.resort, ...resortOnlySettings };
+
+          if (verificationProofsMapJson) {
+            try {
+              const cloudProofs = JSON.parse(verificationProofsMapJson);
+              if (cloudProofs && typeof cloudProofs === 'object') {
+                data.reservations = (data.reservations || []).map(r => {
+                  const p = cloudProofs[r.id];
+                  if (!p) return r;
+                  return {
+                    ...r,
+                    gcashRefNumber: p.gcashRefNumber || r.gcashRefNumber || '',
+                    idType: p.idType || r.idType || 'Philippine National ID',
+                    proofOfPaymentUrl: p.proofOfPaymentUrl || r.proofOfPaymentUrl || '',
+                    validIdUrl: p.validIdUrl || r.validIdUrl || ''
+                  };
+                });
+              }
+            } catch (e) {
+              console.warn('[TiDB Cloud] Proofs parse note:', e);
+            }
+          }
 
           if (pendingRequestsMapJson) {
             try {

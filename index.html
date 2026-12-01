@@ -543,6 +543,73 @@
     </div>
   </div>
 
+  <!-- 4b. Refund Request Modal -->
+  <div class="modal-overlay" id="modal-refund">
+    <div class="modal-dialog" style="max-width:480px;">
+      <div class="modal-header">
+        <h3 class="modal-title" style="color:#6d28d9;">Request Refund</h3>
+        <button class="modal-close-btn" onclick="closeModal('modal-refund')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:0.88rem; color:var(--text-body); margin-bottom:14px;">
+          Requesting a refund for reservation <strong id="refund-ref"></strong>.
+          <span style="display:block; margin-top:4px; font-size:0.82rem; color:var(--text-muted);">
+            Eligible Paid Amount: <strong id="refund-amount-display" style="color:#1d6e3c;">₱0</strong>
+          </span>
+        </p>
+
+        <div id="refund-form-fields">
+          <div class="form-group" style="margin-bottom:14px;">
+            <label class="form-label">GCash Number for Refund Transfer *</label>
+            <input type="tel" class="form-input" id="refund-gcash-number" placeholder="e.g., 09171234567" maxlength="13" />
+            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">
+              Provide the active GCash mobile number where the refund payment will be transferred.
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:14px;">
+            <label class="form-label">Reason for Refund *</label>
+            <select class="form-input" id="refund-reason-select" onchange="toggleCustomReasonField('refund')">
+              <option value="">— Select a reason —</option>
+              <option value="Change of plans / schedule conflict">Change of plans / schedule conflict</option>
+              <option value="Family or personal emergency">Family or personal emergency</option>
+              <option value="Inclement weather / safety concern">Inclement weather / safety concern</option>
+              <option value="Medical or health reason">Medical or health reason</option>
+              <option value="Duplicate or accidental payment">Duplicate or accidental payment</option>
+              <option value="Other">Other (Specify your own reason)</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="refund-custom-reason-wrap" style="display:none; margin-bottom:14px;">
+            <label class="form-label">Please specify your reason *</label>
+            <textarea class="form-textarea" id="refund-reason" rows="2"
+              placeholder="Enter your reason for requesting a refund..."></textarea>
+          </div>
+
+          <div
+            style="background:#f5f3ff; border:1px solid #ddd6fe; border-radius:8px; padding:10px 12px; font-size:0.8rem; color:#5b21b6;">
+            <strong>Admin Review &amp; GCash Transfer:</strong> After viewing your request, the resort admin will verify your booking and send the refund payment to your provided GCash number as soon as possible.
+          </div>
+        </div>
+
+        <div id="refund-confirm-box"
+          style="display:none; background:#f5f3ff; border:1px solid #ddd6fe; border-radius:8px; padding:14px; font-size:0.86rem; color:#4c1d95;">
+          <strong style="display:block; margin-bottom:8px;">Confirm Refund Request</strong>
+          <p id="refund-confirm-summary" style="margin:0 0 8px 0;"></p>
+          <p style="margin:0; font-size:0.78rem;">Please double-check your GCash number. Once submitted, the admin will review your request and transfer the refund ASAP.</p>
+        </div>
+      </div>
+      <div class="modal-footer" id="refund-footer-step1">
+        <button class="btn-secondary" onclick="closeModal('modal-refund')">Keep Booking</button>
+        <button class="btn-primary" style="background:#6d28d9; border-color:#6d28d9;" onclick="submitRefundRequest()">Review &amp; Submit</button>
+      </div>
+      <div class="modal-footer" id="refund-footer-step2" style="display:none;">
+        <button class="btn-secondary" onclick="setRefundStep(1)">Go Back</button>
+        <button class="btn-primary" style="background:#6d28d9; border-color:#6d28d9;" onclick="confirmAndSubmitRefundRequest()">Yes, Request Refund</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 5. Add Walk-in / Phone Reservation Modal (Admin) -->
   <div class="modal-overlay" id="modal-add-res">
     <div class="modal-dialog" style="max-width:600px;">

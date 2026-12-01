@@ -418,6 +418,7 @@ function completeAuthentication(user) {
   if (pendingAction?.type === 'receipt') viewDigitalReceipt(pendingAction.reservationId);
   if (pendingAction?.type === 'reschedule') openRescheduleModal(pendingAction.reservationId);
   if (pendingAction?.type === 'cancel') openCancelModal(pendingAction.reservationId);
+  if (pendingAction?.type === 'refund') openRefundModal(pendingAction.reservationId);
 }
 
 function setAuthMode(mode) {
@@ -3481,11 +3482,18 @@ function renderCustomerReservations(container) {
                 <span class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; padding:6px 10px;">⏳ Cancellation Pending Admin Review</span>
               ` : r.pendingAction === 'reschedule_requested' ? `
                 <span class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; padding:6px 10px;">⏳ Reschedule Pending (${formatDateDisplay(r.requestedDate)})</span>
+              ` : r.pendingAction === 'refund_requested' ? `
+                <span class="badge" style="background:#f5f3ff; color:#5b21b6; border:1px solid #ddd6fe; padding:6px 10px;">⏳ Refund Pending (GCash: ${r.refundGcashNumber || '—'})</span>
               ` : (['Confirmed', 'Pending'].includes(r.status) ? `
                 <button class="btn-secondary" style="font-size:0.85rem;" onclick="openRescheduleModal('${r.id}')">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
                   Reschedule
                 </button>
+                ${Number(r.amountPaid) > 0 && r.paymentStatus !== 'Refunded' ? `
+                  <button class="btn-secondary" style="font-size:0.85rem; color:#6d28d9; border-color:#ddd6fe;" onclick="openRefundModal('${r.id}')">
+                    Refund
+                  </button>
+                ` : ''}
                 <button class="btn-secondary" style="font-size:0.85rem; color:#b91c1c; border-color:#f8c9c9;" onclick="openCancelModal('${r.id}')">
                   Cancel
                 </button>
@@ -4190,8 +4198,9 @@ function renderAdminReservations(container) {
                 </td>
                 <td style="text-align:right;">
                   ${r.pendingAction ? `
-                    <div style="margin-bottom:6px; padding:4px 8px; border-radius:6px; background:#fef3c7; border:1px solid #fde68a; font-size:0.72rem; color:#92400e; text-align:left;">
-                      <strong>${r.pendingAction === 'reschedule_requested' ? `⏳ Reschedule → ${formatDateDisplay(r.requestedDate)}` : '⏳ Cancel Request'}</strong>
+                    <div style="margin-bottom:6px; padding:4px 8px; border-radius:6px; background:${r.pendingAction === 'refund_requested' ? '#f5f3ff' : '#fef3c7'}; border:1px solid ${r.pendingAction === 'refund_requested' ? '#ddd6fe' : '#fde68a'}; font-size:0.72rem; color:${r.pendingAction === 'refund_requested' ? '#5b21b6' : '#92400e'}; text-align:left;">
+                      <strong>${r.pendingAction === 'reschedule_requested' ? `⏳ Reschedule → ${formatDateDisplay(r.requestedDate)}` : r.pendingAction === 'refund_requested' ? `⏳ Refund Request (${formatPHP(r.amountPaid)})` : '⏳ Cancel Request'}</strong>
+                      ${r.pendingAction === 'refund_requested' && r.refundGcashNumber ? `<div style="margin-top:2px; font-weight:700;">GCash: ${r.refundGcashNumber}</div>` : ''}
                       ${r.requestedReason ? `<div style="margin-top:2px; opacity:0.9;">Reason: ${r.requestedReason}</div>` : ''}
                     </div>
                   ` : ''}
@@ -4202,6 +4211,9 @@ function renderAdminReservations(container) {
                     ` : r.pendingAction === 'reschedule_requested' ? `
                       <button class="btn-primary" onclick="adminReviewCustomerRequest('${r.id}', 'approve')">Accept Resched</button>
                       <button class="btn-secondary" style="color:#b91c1c;" onclick="adminReviewCustomerRequest('${r.id}', 'decline')">Reject Resched</button>
+                    ` : r.pendingAction === 'refund_requested' ? `
+                      <button class="btn-primary" style="background:#6d28d9; border-color:#6d28d9;" onclick="adminReviewCustomerRequest('${r.id}', 'approve')">Approve Refund</button>
+                      <button class="btn-secondary" style="color:#b91c1c;" onclick="adminReviewCustomerRequest('${r.id}', 'decline')">Reject Refund</button>
                     ` : ''}
                     <button class="btn-secondary" title="View Details &amp; Receipt" onclick="openReservationDetailModal('${r.id}')">View</button>
                     ${!r.pendingAction && r.status === 'Pending' ? `
@@ -4226,8 +4238,8 @@ function renderAdminReservations(container) {
     <div class="admin-card" style="margin-top:20px;">
       <div class="admin-card-head">
         <div>
-          <h3 style="margin:0; font-size:1rem; color:var(--text-title);">Cancel &amp; Reschedule Request Review Logs</h3>
-          <p style="margin:2px 0 0; font-size:0.78rem; color:var(--text-muted);">History of customer cancellation &amp; reschedule requests and administrator review decisions.</p>
+          <h3 style="margin:0; font-size:1rem; color:var(--text-title);">Cancel, Reschedule &amp; Refund Request Review Logs</h3>
+          <p style="margin:2px 0 0; font-size:0.78rem; color:var(--text-muted);">History of customer cancellation, reschedule &amp; refund requests (with GCash transfer details) and administrator review decisions.</p>
         </div>
         <div style="font-size:0.82rem; color:var(--text-muted);">Total Logs: <strong>${(data.requestReviewLogs || []).length}</strong></div>
       </div>
@@ -4238,25 +4250,34 @@ function renderAdminReservations(container) {
               <th>Booking Ref</th>
               <th>Customer</th>
               <th>Request Type</th>
-              <th>Date Details</th>
+              <th>Date / Transfer Details</th>
               <th>Reason</th>
               <th>Review Status</th>
               <th>Reviewed By / Time</th>
             </tr>
           </thead>
           <tbody>
-            ${(data.requestReviewLogs && data.requestReviewLogs.length > 0) ? data.requestReviewLogs.map(log => `
+            ${(data.requestReviewLogs && data.requestReviewLogs.length > 0) ? data.requestReviewLogs.map(log => {
+              const isReschedLog = log.requestType === 'Reschedule Request';
+              const isRefundLog = log.requestType === 'Refund Request';
+              const typeBadgeBg = isReschedLog ? '#e0f2fe' : (isRefundLog ? '#ede9fe' : '#fee2e2');
+              const typeBadgeColor = isReschedLog ? '#0369a1' : (isRefundLog ? '#6d28d9' : '#b91c1c');
+              return `
               <tr>
                 <td><strong>${log.bookingRef}</strong></td>
                 <td>${log.customerName}</td>
-                <td><span class="badge" style="background:${log.requestType === 'Reschedule Request' ? '#e0f2fe' : '#fee2e2'}; color:${log.requestType === 'Reschedule Request' ? '#0369a1' : '#b91c1c'};">${log.requestType}</span></td>
-                <td style="font-size:0.82rem;">${log.requestedDate ? `${formatDateDisplay(log.currentDate)} → <strong>${formatDateDisplay(log.requestedDate)}</strong>` : formatDateDisplay(log.currentDate)}</td>
+                <td><span class="badge" style="background:${typeBadgeBg}; color:${typeBadgeColor};">${log.requestType}</span></td>
+                <td style="font-size:0.82rem;">
+                  ${log.requestedDate ? `${formatDateDisplay(log.currentDate)} → <strong>${formatDateDisplay(log.requestedDate)}</strong>` : formatDateDisplay(log.currentDate)}
+                  ${isRefundLog && log.gcashNumber ? `<div style="margin-top:3px; color:#6d28d9; font-weight:700;">GCash: ${log.gcashNumber}${log.refundAmount ? ` (${formatPHP(log.refundAmount)})` : ''}</div>` : ''}
+                </td>
                 <td style="font-size:0.82rem; max-width:220px;">${log.reason || '—'}</td>
                 <td><span class="badge" style="background:${log.status === 'Approved' ? '#dcfce7' : log.status === 'Pending Review' ? '#fef3c7' : '#f1f5f9'}; color:${log.status === 'Approved' ? '#166534' : log.status === 'Pending Review' ? '#92400e' : '#334155'};">${log.status}</span></td>
                 <td style="font-size:0.78rem; color:var(--text-muted);">${log.reviewedBy || '—'}<br>${log.reviewedAt !== '—' ? log.reviewedAt : log.requestedAt}</td>
               </tr>
-            `).join('') : `
-              <tr><td colspan="7" style="text-align:center; padding:24px; color:var(--text-muted);">No cancellation or reschedule request logs yet.</td></tr>
+              `;
+            }).join('') : `
+              <tr><td colspan="7" style="text-align:center; padding:24px; color:var(--text-muted);">No cancellation, reschedule, or refund request logs yet.</td></tr>
             `}
           </tbody>
         </table>
@@ -7220,17 +7241,18 @@ function adminReviewCustomerRequest(id, decision) {
 
   const isApprove = decision === 'approve';
   const isResched = reservation.pendingAction === 'reschedule_requested';
+  const isRefund = reservation.pendingAction === 'refund_requested';
   pendingReservationAction = { id, action: 'review_request', decision };
 
   const icon = document.getElementById('res-action-modal-icon');
   const title = document.getElementById('res-action-modal-title');
   const body = document.getElementById('res-action-modal-body');
   const execBtn = document.getElementById('btn-execute-reservation-action');
-  const isDanger = (isApprove && !isResched) || (!isApprove && isResched);
+  const isDanger = (isApprove && !isResched && !isRefund) || (!isApprove && (isResched || isRefund));
 
   if (icon) {
-    icon.style.background = isDanger ? '#fee2e2' : '#e8f5ec';
-    icon.style.color = isDanger ? '#dc2626' : '#16a34a';
+    icon.style.background = isRefund && isApprove ? '#ede9fe' : (isDanger ? '#fee2e2' : '#e8f5ec');
+    icon.style.color = isRefund && isApprove ? '#6d28d9' : (isDanger ? '#dc2626' : '#16a34a');
     icon.innerHTML = isDanger
       ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>'
       : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"></polyline></svg>';
@@ -7238,16 +7260,20 @@ function adminReviewCustomerRequest(id, decision) {
 
   const actionTitle = isResched
     ? (isApprove ? 'Approve Reschedule Request' : 'Cancel Reschedule Request')
-    : (isApprove ? 'Approve Cancellation Request' : 'Cancel Cancellation Request');
+    : isRefund
+      ? (isApprove ? 'Approve Refund & GCash Transfer' : 'Decline Refund Request')
+      : (isApprove ? 'Approve Cancellation Request' : 'Cancel Cancellation Request');
   const btnText = isResched
     ? (isApprove ? 'Yes, Reschedule Booking' : 'Yes, Cancel Resched Request')
-    : (isApprove ? 'Yes, Approve Cancellation' : 'Yes, Cancel Cancel Request');
+    : isRefund
+      ? (isApprove ? 'Yes, Approve & Mark Refunded' : 'Yes, Decline Refund Request')
+      : (isApprove ? 'Yes, Approve Cancellation' : 'Yes, Cancel Cancel Request');
 
   if (title) title.textContent = actionTitle;
   if (execBtn) {
     execBtn.textContent = btnText;
-    execBtn.style.background = isDanger ? '#dc2626' : '#16a34a';
-    execBtn.style.borderColor = isDanger ? '#dc2626' : '#16a34a';
+    execBtn.style.background = isRefund && isApprove ? '#6d28d9' : (isDanger ? '#dc2626' : '#16a34a');
+    execBtn.style.borderColor = isRefund && isApprove ? '#6d28d9' : (isDanger ? '#dc2626' : '#16a34a');
   }
   if (body) {
     body.innerHTML = `
@@ -7256,31 +7282,38 @@ function adminReviewCustomerRequest(id, decision) {
         <div><strong>Customer:</strong> ${reservation.customerName}</div>
         <div><strong>Current Date:</strong> ${formatDateDisplay(reservation.date)}</div>
         ${isResched ? `<div><strong>Requested New Date:</strong> ${formatDateDisplay(reservation.requestedDate)}</div>` : ''}
+        ${isRefund ? `
+          <div><strong>Refund Amount:</strong> <span style="color:#1d6e3c; font-weight:700;">${formatPHP(reservation.amountPaid)}</span></div>
+          <div><strong>Customer GCash Number:</strong> <span style="color:#6d28d9; font-weight:800;">${reservation.refundGcashNumber || 'Not provided'}</span></div>
+        ` : ''}
         <div><strong>Reason:</strong> ${reservation.requestedReason || '—'}</div>
       </div>
       <p style="margin:0; font-size:0.84rem; color:var(--text-body);">
         ${isApprove
         ? (isResched
           ? `Are you sure you want to reschedule this booking to <strong>${formatDateDisplay(reservation.requestedDate)}</strong> and notify the customer via SMS?`
-          : `Are you sure you want to approve this cancellation, refund any paid amount, and notify the customer via SMS?`)
-        : `Are you sure you want to cancel the user's ${isResched ? 'reschedule' : 'cancellation'} request? The booking will remain active on <strong>${formatDateDisplay(reservation.date)}</strong> and the customer will be notified via SMS.`}
+          : isRefund
+            ? `Please ensure you send the refund of <strong>${formatPHP(reservation.amountPaid)}</strong> to GCash <strong>${reservation.refundGcashNumber || 'N/A'}</strong> as soon as possible. Confirming will mark this booking as Refunded &amp; Cancelled and notify the customer via SMS.`
+            : `Are you sure you want to approve this cancellation, refund any paid amount, and notify the customer via SMS?`)
+        : `Are you sure you want to decline the user's ${isResched ? 'reschedule' : (isRefund ? 'refund' : 'cancellation')} request? The booking will remain active on <strong>${formatDateDisplay(reservation.date)}</strong> and the customer will be notified via SMS.`}
       </p>
     `;
   }
   openModal('modal-confirm-reservation-action');
 }
 
-// 3. Reschedule & Cancel Modals (Reason + 2-Step Confirmation + Admin Review)
+// 3. Reschedule, Cancel & Refund Modals (Reason + 2-Step Confirmation + Admin Review)
 function toggleCustomReasonField(kind) {
-  const selectEl = document.getElementById(kind === 'reschedule' ? 'reschedule-reason-select' : 'cancel-reason-select');
-  const wrapEl = document.getElementById(kind === 'reschedule' ? 'reschedule-custom-reason-wrap' : 'cancel-custom-reason-wrap');
+  const selectEl = document.getElementById(`${kind}-reason-select`);
+  const wrapEl = document.getElementById(`${kind}-custom-reason-wrap`);
   if (!selectEl || !wrapEl) return;
   wrapEl.style.display = selectEl.value === 'Other' ? 'block' : 'none';
 }
 
 function getSelectedModalReason(kind) {
-  const selectEl = document.getElementById(kind === 'reschedule' ? 'reschedule-reason-select' : 'cancel-reason-select');
-  const textEl = document.getElementById(kind === 'reschedule' ? 'reschedule-custom-reason' : 'cancel-reason');
+  const selectEl = document.getElementById(`${kind}-reason-select`);
+  const textId = kind === 'reschedule' ? 'reschedule-custom-reason' : (kind === 'refund' ? 'refund-reason' : 'cancel-reason');
+  const textEl = document.getElementById(textId);
   if (!selectEl || !selectEl.value) return '';
   if (selectEl.value === 'Other') {
     return textEl ? textEl.value.trim() : '';
@@ -7302,6 +7335,7 @@ function setModalConfirmStep(kind, step) {
 
 function setRescheduleStep(step) { setModalConfirmStep('reschedule', step); }
 function setCancelStep(step) { setModalConfirmStep('cancel', step); }
+function setRefundStep(step) { setModalConfirmStep('refund', step); }
 
 let currentRescheduleId = null;
 function openRescheduleModal(id) {
@@ -7425,6 +7459,80 @@ function confirmAndSubmitCancellation() {
 
   closeModal('modal-cancel');
   showToast(`Cancellation request for ${currentCancelId} submitted for admin review!`, 'ℹ');
+
+  if (AppState.currentPortal === 'customer') renderCustomerView();
+  else renderAdminView();
+}
+
+// 4b. Refund Request Modal
+let currentRefundId = null;
+function openRefundModal(id) {
+  if (!requireReservationAccess(id, { type: 'refund', reservationId: id })) return;
+  currentRefundId = id;
+  const data = MPRStore.get();
+  const res = data.reservations.find(r => r.id === id);
+  if (!res) return;
+
+  document.getElementById('refund-ref').innerText = `${res.id} (${res.customerName} - ${formatDateDisplay(res.date)})`;
+  const amtEl = document.getElementById('refund-amount-display');
+  if (amtEl) amtEl.innerText = formatPHP(res.amountPaid);
+
+  const gcashEl = document.getElementById('refund-gcash-number');
+  if (gcashEl) gcashEl.value = '';
+  const sel = document.getElementById('refund-reason-select');
+  const custom = document.getElementById('refund-reason');
+  if (sel) sel.value = '';
+  if (custom) custom.value = '';
+  toggleCustomReasonField('refund');
+  setRefundStep(1);
+  openModal('modal-refund');
+}
+
+function normalizeGcashNumber(raw) {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (digits.length === 11 && digits.startsWith('09')) return digits;
+  if (digits.length === 12 && digits.startsWith('639')) return '0' + digits.slice(2);
+  if (digits.length === 10 && digits.startsWith('9')) return '0' + digits;
+  return '';
+}
+
+function submitRefundRequest() {
+  if (!requireReservationAccess(currentRefundId, { type: 'refund', reservationId: currentRefundId })) return;
+  const gcashRaw = document.getElementById('refund-gcash-number')?.value || '';
+  const gcashNumber = normalizeGcashNumber(gcashRaw);
+  if (!gcashNumber) {
+    showToast('Please enter a valid 11-digit GCash mobile number (e.g. 09171234567).', '!');
+    return;
+  }
+
+  const reason = getSelectedModalReason('refund');
+  if (!reason) {
+    showToast('Please select or enter a reason for your refund request.', '!');
+    return;
+  }
+
+  const res = MPRStore.get().reservations.find(r => r.id === currentRefundId);
+  const summaryEl = document.getElementById('refund-confirm-summary');
+  if (summaryEl) {
+    summaryEl.innerText = `Reservation ${currentRefundId} | Refund Amount: ${formatPHP(res?.amountPaid || 0)} | GCash: ${gcashNumber} | Reason: ${reason}`;
+  }
+  setRefundStep(2);
+}
+
+function confirmAndSubmitRefundRequest() {
+  if (!requireReservationAccess(currentRefundId, { type: 'refund', reservationId: currentRefundId })) return;
+  const gcashNumber = normalizeGcashNumber(document.getElementById('refund-gcash-number')?.value || '');
+  const reason = getSelectedModalReason('refund');
+  if (!gcashNumber || !reason) return;
+
+  MPRStore.requestReservationChange(currentRefundId, {
+    type: 'refund',
+    refundGcashNumber: gcashNumber,
+    reason
+  });
+
+  closeModal('modal-refund');
+  showToast(`Refund request for ${currentRefundId} (GCash: ${gcashNumber}) submitted for admin review!`, 'ℹ');
 
   if (AppState.currentPortal === 'customer') renderCustomerView();
   else renderAdminView();

@@ -1378,7 +1378,6 @@ const MPRStore = {
     });
 
     this.save(data);
-    this.syncVerificationProofsToCloud(data);
 
     // Sync to TiDB Cloud microservices in background
     if (window.MPRApi) {
@@ -1529,7 +1528,7 @@ const MPRStore = {
       const isNowRefunded = updates.paymentStatus === 'Refunded' || (updates.status === 'Cancelled' && prevAmountPaid > 0);
       if (isNowRefunded && prevPaymentStatus !== 'Refunded' && updatedRes.phone && updatedRes.phone !== 'N/A') {
         const refundAmtText = prevAmountPaid > 0 ? `PHP ${prevAmountPaid.toLocaleString('en-PH')}` : 'Full Eligible Amount';
-        const refundMethod = updatedRes.refundGcashNumber ? `GCash (${updatedRes.refundGcashNumber})` : (updatedRes.paymentMethod || 'GCash');
+        const refundMethod = updatedRes.paymentMethod || 'GCash';
         const refundSms = `MICHAEL'S PRIVATE RESORT - Refund Confirmation\n\nDear ${updatedRes.customerName},\nYour refund for your cancelled reservation has been confirmed and processed.\n\nReference No.: ${id}\nReserved Date: ${updatedRes.date}\nRefund Amount: ${refundAmtText} (via ${refundMethod})\n\nFor questions, please contact ${resortPhone}.`;
         pendingSms.push({
           recipient: updatedRes.customerName,
@@ -1638,26 +1637,22 @@ const MPRStore = {
     return null;
   },
 
-  requestReservationChange(id, { type, reason, requestedDate = null, refundGcashNumber = null }) {
+  requestReservationChange(id, { type, reason, requestedDate = null }) {
     const data = this.get();
     const idx = data.reservations.findIndex(r => r.id === id);
     if (idx === -1) return null;
 
     const res = data.reservations[idx];
     const isReschedule = type === 'reschedule';
-    const isRefund = type === 'refund';
-    const pendingAction = isReschedule ? 'reschedule_requested' : (isRefund ? 'refund_requested' : 'cancellation_requested');
-    const requestTypeLabel = isReschedule ? 'Reschedule Request' : (isRefund ? 'Refund Request' : 'Cancellation Request');
+    const pendingAction = isReschedule ? 'reschedule_requested' : 'cancellation_requested';
     const resortPhone = (data.resort && data.resort.contactPhone) ? data.resort.contactPhone : '(0916) 520 3311';
     const nowStr = new Date().toISOString().replace('T', ' ').substring(0, 16);
-    const refundAmount = isRefund ? (Number(res.amountPaid) || 0) : 0;
 
     data.reservations[idx] = {
       ...res,
       pendingAction,
       requestedDate: isReschedule ? requestedDate : null,
       requestedReason: reason,
-      refundGcashNumber: isRefund ? (refundGcashNumber || null) : (res.refundGcashNumber || null),
       requestedAt: nowStr
     };
 
@@ -1669,11 +1664,9 @@ const MPRStore = {
       id: `REQ-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
       bookingRef: id,
       customerName: res.customerName,
-      requestType: requestTypeLabel,
+      requestType: isReschedule ? 'Reschedule Request' : 'Cancellation Request',
       currentDate: res.date,
       requestedDate: isReschedule ? requestedDate : null,
-      gcashNumber: isRefund ? (refundGcashNumber || '') : null,
-      refundAmount: isRefund ? refundAmount : null,
       reason,
       status: 'Pending Review',
       requestedAt: nowStr,
@@ -1681,16 +1674,12 @@ const MPRStore = {
       reviewedAt: '—'
     });
 
-    const alertMessage = isReschedule
-      ? `${res.customerName} (${id}) requested reschedule from ${res.date} to ${requestedDate}. Reason: ${reason}`
-      : isRefund
-        ? `${res.customerName} (${id}) requested a refund of PHP ${refundAmount.toLocaleString('en-PH')} to GCash ${refundGcashNumber || 'N/A'}. Reason: ${reason}`
-        : `${res.customerName} (${id}) requested cancellation for ${res.date}. Reason: ${reason}`;
-
     data.adminAlerts.unshift({
       id: `ALT-${Date.now()}`,
-      title: requestTypeLabel,
-      message: alertMessage,
+      title: isReschedule ? 'Reschedule Request' : 'Cancellation Request',
+      message: isReschedule
+        ? `${res.customerName} (${id}) requested reschedule from ${res.date} to ${requestedDate}. Reason: ${reason}`
+        : `${res.customerName} (${id}) requested cancellation for ${res.date}. Reason: ${reason}`,
       time: 'Just now',
       type: isReschedule ? 'info' : 'cancel',
       unread: true
@@ -1699,14 +1688,12 @@ const MPRStore = {
     data.auditHistory.unshift({
       id: `HIST-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
       timestamp: nowStr,
-      action: isReschedule ? 'Reschedule Requested' : (isRefund ? 'Refund Requested' : 'Cancellation Requested'),
+      action: isReschedule ? 'Reschedule Requested' : 'Cancellation Requested',
       refId: id,
       actor: res.customerName,
       details: isReschedule
         ? `Requested reschedule to ${requestedDate}. Reason: ${reason}. Pending admin review.`
-        : isRefund
-          ? `Requested refund of PHP ${refundAmount.toLocaleString('en-PH')} to GCash ${refundGcashNumber || 'N/A'}. Reason: ${reason}. Pending admin review.`
-          : `Requested cancellation for ${res.date}. Reason: ${reason}. Pending admin review.`,
+        : `Requested cancellation for ${res.date}. Reason: ${reason}. Pending admin review.`,
       status: 'Pending Review'
     });
 
@@ -1715,8 +1702,10 @@ const MPRStore = {
 
     if (window.MPRApi && typeof MPRApi.createAdminAlert === 'function') {
       MPRApi.createAdminAlert({
-        title: requestTypeLabel,
-        message: alertMessage,
+        title: isReschedule ? 'Reschedule Request' : 'Cancellation Request',
+        message: isReschedule
+          ? `${res.customerName} (${id}) requested reschedule from ${res.date} to ${requestedDate}. Reason: ${reason}`
+          : `${res.customerName} (${id}) requested cancellation for ${res.date}. Reason: ${reason}`,
         type: isReschedule ? 'info' : 'cancel'
       }).catch(err => console.warn('[TiDB Cloud] Request alert sync note:', err));
     }
@@ -1724,14 +1713,12 @@ const MPRStore = {
     if (res.phone && res.phone !== 'N/A') {
       const ackMsg = isReschedule
         ? `MICHAEL'S PRIVATE RESORT - Reschedule Request Received\nDear ${res.customerName},\nYour request to move reservation (${id}) to ${requestedDate} is now under admin review.\nInfo: ${resortPhone}`
-        : isRefund
-          ? `MICHAEL'S PRIVATE RESORT - Refund Request Received\nDear ${res.customerName},\nYour refund request for reservation (${id}) to GCash ${refundGcashNumber || 'N/A'} is now under admin review. Once approved, the admin will send your refund payment ASAP.\nInfo: ${resortPhone}`
-          : `MICHAEL'S PRIVATE RESORT - Cancellation Request Received\nDear ${res.customerName},\nYour cancellation request for reservation (${id}) on ${res.date} is now under admin review.\nInfo: ${resortPhone}`;
+        : `MICHAEL'S PRIVATE RESORT - Cancellation Request Received\nDear ${res.customerName},\nYour cancellation request for reservation (${id}) on ${res.date} is now under admin review.\nInfo: ${resortPhone}`;
       try {
         this.sendCustomSms({
           recipient: res.customerName,
           phone: res.phone,
-          type: requestTypeLabel,
+          type: isReschedule ? 'Reschedule Request' : 'Cancellation Request',
           message: ackMsg,
           bookingRef: id
         });
@@ -1754,12 +1741,9 @@ const MPRStore = {
 
     const isApprove = decision === 'approve';
     const isReschedule = actionType === 'reschedule_requested';
-    const isRefund = actionType === 'refund_requested';
-    const requestTypeLabel = isReschedule ? 'Reschedule Request' : (isRefund ? 'Refund Request' : 'Cancellation Request');
     const resortPhone = (data.resort && data.resort.contactPhone) ? data.resort.contactPhone : '(0916) 520 3311';
     const reason = res.requestedReason || 'Reviewed by administrator';
     const targetDate = res.requestedDate;
-    const gcashNum = res.refundGcashNumber || '';
 
     if (isApprove && isReschedule) {
       if (!targetDate || this.isDateBooked(targetDate, id)) {
@@ -1774,30 +1758,6 @@ const MPRStore = {
         requestedAt: null
       });
       return { success: true, reservation: updated, message: `Reschedule request for ${id} approved (${targetDate}). SMS sent!` };
-    }
-
-    if (isApprove && isRefund) {
-      const prevPaid = Number(res.amountPaid) || 0;
-      this._recordRequestReviewLog(
-        id,
-        'Refund Request',
-        'Approved',
-        `Refund of PHP ${prevPaid.toLocaleString('en-PH')} approved → GCash ${gcashNum || 'N/A'}`,
-        null,
-        reason,
-        res
-      );
-      const updated = this.updateReservation(id, {
-        status: 'Cancelled',
-        paymentStatus: 'Refunded',
-        cancellationReason: `Refund Request Approved: ${reason}${gcashNum ? ` (GCash: ${gcashNum})` : ''}`,
-        balance: 0,
-        pendingAction: null,
-        requestedDate: null,
-        requestedReason: null,
-        requestedAt: null
-      });
-      return { success: true, reservation: updated, message: `Refund request for ${id} approved (GCash: ${gcashNum || 'N/A'}). SMS sent!` };
     }
 
     if (isApprove && !isReschedule) {
@@ -1819,13 +1779,9 @@ const MPRStore = {
     // Declined / Cancelled by Admin: clear pending request, log review, and notify customer
     this._recordRequestReviewLog(
       id,
-      requestTypeLabel,
+      isReschedule ? 'Reschedule Request' : 'Cancellation Request',
       'Request Cancelled',
-      isReschedule
-        ? `Admin cancelled reschedule request; booking stays on ${res.date}`
-        : isRefund
-          ? `Admin declined refund request; booking stays on ${res.date}`
-          : `Admin cancelled cancellation request; booking stays active on ${res.date}`,
+      isReschedule ? `Admin cancelled reschedule request; booking stays on ${res.date}` : `Admin cancelled cancellation request; booking stays active on ${res.date}`,
       targetDate,
       reason,
       res
@@ -1835,17 +1791,16 @@ const MPRStore = {
       pendingAction: null,
       requestedDate: null,
       requestedReason: null,
-      refundGcashNumber: null,
       requestedAt: null
     };
     if (!data.auditHistory) data.auditHistory = [];
     data.auditHistory.unshift({
       id: `HIST-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
       timestamp: new Date().toISOString().replace('T', ' ').substring(0, 16),
-      action: isReschedule ? 'Reschedule Request Declined' : (isRefund ? 'Refund Request Declined' : 'Cancellation Request Declined'),
+      action: isReschedule ? 'Reschedule Request Declined' : 'Cancellation Request Declined',
       refId: id,
       actor: (this.getCurrentUser()?.name) || 'Admin',
-      details: `Declined ${isReschedule ? 'reschedule' : (isRefund ? 'refund' : 'cancellation')} request for ${id}. Booking remains active on ${res.date}.`,
+      details: `Declined ${isReschedule ? 'reschedule' : 'cancellation'} request for ${id}. Booking remains active on ${res.date}.`,
       status: res.status
     });
     this.save(data);
@@ -1854,14 +1809,12 @@ const MPRStore = {
     if (res.phone && res.phone !== 'N/A') {
       const decMsg = isReschedule
         ? `MICHAEL'S PRIVATE RESORT - Reschedule Request Declined\nDear ${res.customerName},\nYour request to move reservation (${id}) to ${targetDate} was not approved. Your booking remains on ${res.date}.\nInfo: ${resortPhone}`
-        : isRefund
-          ? `MICHAEL'S PRIVATE RESORT - Refund Request Declined\nDear ${res.customerName},\nYour refund request for reservation (${id}) on ${res.date} was not approved. Your booking remains active.\nInfo: ${resortPhone}`
-          : `MICHAEL'S PRIVATE RESORT - Cancellation Request Declined\nDear ${res.customerName},\nYour cancellation request for reservation (${id}) on ${res.date} was not approved. Your booking remains active.\nInfo: ${resortPhone}`;
+        : `MICHAEL'S PRIVATE RESORT - Cancellation Request Declined\nDear ${res.customerName},\nYour cancellation request for reservation (${id}) on ${res.date} was not approved. Your booking remains active.\nInfo: ${resortPhone}`;
       try {
         this.sendCustomSms({
           recipient: res.customerName,
           phone: res.phone,
-          type: isReschedule ? 'Reschedule Declined' : (isRefund ? 'Refund Declined' : 'Cancellation Declined'),
+          type: isReschedule ? 'Reschedule Declined' : 'Cancellation Declined',
           message: decMsg,
           bookingRef: id
         });
@@ -1886,7 +1839,6 @@ const MPRStore = {
       existing.reviewedBy = reviewer;
       existing.reviewedAt = nowStr;
       existing.note = note;
-      if (res?.refundGcashNumber && !existing.gcashNumber) existing.gcashNumber = res.refundGcashNumber;
     } else {
       data.requestReviewLogs.unshift({
         id: `REQ-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
@@ -1895,8 +1847,6 @@ const MPRStore = {
         requestType,
         currentDate: res?.date || '',
         requestedDate: requestedDate || null,
-        gcashNumber: requestType === 'Refund Request' ? (res?.refundGcashNumber || '') : null,
-        refundAmount: requestType === 'Refund Request' ? (Number(res?.amountPaid) || 0) : null,
         reason: reason || '',
         status,
         note,
@@ -1919,7 +1869,6 @@ const MPRStore = {
           pendingAction: r.pendingAction,
           requestedDate: r.requestedDate || null,
           requestedReason: r.requestedReason || '',
-          refundGcashNumber: r.refundGcashNumber || null,
           requestedAt: r.requestedAt || ''
         };
       }
@@ -1929,28 +1878,6 @@ const MPRStore = {
       pendingRequestsMapJson: JSON.stringify(pendingMap),
       requestReviewLogsJson: JSON.stringify(logs)
     }).catch(err => console.warn('[TiDB Cloud] Request sync note:', err));
-  },
-
-  syncVerificationProofsToCloud(dataArg) {
-    if (!window.MPRApi || typeof MPRApi.updateSettings !== 'function') return;
-    const data = dataArg || this.get();
-    const proofsMap = {};
-    (data.reservations || []).slice(0, 40).forEach(r => {
-      if (!r || !r.id) return;
-      const hasRealProof = r.proofOfPaymentUrl && !String(r.proofOfPaymentUrl).includes('assets/images/resort_');
-      const hasRealId = r.validIdUrl && !String(r.validIdUrl).includes('assets/images/resort_');
-      if (hasRealProof || hasRealId || r.gcashRefNumber || r.idType) {
-        proofsMap[r.id] = {
-          gcashRefNumber: r.gcashRefNumber || '',
-          idType: r.idType || '',
-          proofOfPaymentUrl: hasRealProof ? r.proofOfPaymentUrl : '',
-          validIdUrl: hasRealId ? r.validIdUrl : ''
-        };
-      }
-    });
-    MPRApi.updateSettings({
-      verificationProofsMapJson: JSON.stringify(proofsMap)
-    }).catch(err => console.warn('[TiDB Cloud] Proofs sync note:', err));
   },
 
   deleteReservation(id) {
@@ -2160,10 +2087,6 @@ const MPRStore = {
               paymentStatus: r.paymentStatus,
               status: r.status,
               receiptId: `RCPT-${(r.id || '').replace('MPR-', '')}`,
-              gcashRefNumber: r.gcashRefNumber || prev?.gcashRefNumber || '',
-              idType: r.idType || prev?.idType || 'Philippine National ID',
-              validIdUrl: r.validIdUrl || prev?.validIdUrl || '',
-              proofOfPaymentUrl: r.proofOfPaymentUrl || prev?.proofOfPaymentUrl || '',
               createdAt: r.createdAt,
               pendingAction: keepPending ? prev.pendingAction : null,
               requestedDate: keepPending ? prev.requestedDate : null,
@@ -2223,29 +2146,8 @@ const MPRStore = {
 
         // 3. Sync resort settings & persisted customer cancel/reschedule requests from TiDB Cloud
         if (setResult.ok && setResult.data) {
-          const { pendingRequestsMapJson, requestReviewLogsJson, verificationProofsMapJson, ...resortOnlySettings } = setResult.data;
+          const { pendingRequestsMapJson, requestReviewLogsJson, ...resortOnlySettings } = setResult.data;
           data.resort = { ...data.resort, ...resortOnlySettings };
-
-          if (verificationProofsMapJson) {
-            try {
-              const cloudProofs = JSON.parse(verificationProofsMapJson);
-              if (cloudProofs && typeof cloudProofs === 'object') {
-                data.reservations = (data.reservations || []).map(r => {
-                  const p = cloudProofs[r.id];
-                  if (!p) return r;
-                  return {
-                    ...r,
-                    gcashRefNumber: p.gcashRefNumber || r.gcashRefNumber || '',
-                    idType: p.idType || r.idType || 'Philippine National ID',
-                    proofOfPaymentUrl: p.proofOfPaymentUrl || r.proofOfPaymentUrl || '',
-                    validIdUrl: p.validIdUrl || r.validIdUrl || ''
-                  };
-                });
-              }
-            } catch (e) {
-              console.warn('[TiDB Cloud] Proofs parse note:', e);
-            }
-          }
 
           if (pendingRequestsMapJson) {
             try {
@@ -2259,7 +2161,6 @@ const MPRStore = {
                       pendingAction: cloudReq.pendingAction,
                       requestedDate: cloudReq.requestedDate || null,
                       requestedReason: cloudReq.requestedReason || '',
-                      refundGcashNumber: cloudReq.refundGcashNumber || null,
                       requestedAt: cloudReq.requestedAt || ''
                     };
                   }
@@ -2676,7 +2577,7 @@ const MPRStore = {
       pendingExpiryHours: 168, // 7 Days / 168 Hours for unaccepted Pending bookings (24h to 30d standard)
       cancelledRetentionDays: 30, // 30 Days for Cancelled / Abandoned / Rejected bookings
       auditLogsRetentionDays: 365, // 1 Year (90 Days to 1 Year for System & Security Audit Trails)
-      autoSaveFormDrafts: false,
+      autoSaveFormDrafts: true,
       autoArchiveDeletedRecords: true,
       updatedAt: new Date().toISOString().replace('T', ' ').substring(0, 16)
     };
@@ -3359,22 +3260,13 @@ const MPRRetention = {
       return null;
     }
 
-    // Never retain auth/login/register/password-reset/OTP fields so codes & user details are never pre-filled
-    if (el.closest && (
-      el.closest('#modal-auth') ||
-      el.closest('#modal-forgot-password') ||
-      el.closest('#modal-otp-verify') ||
-      el.closest('#modal-google-otp')
-    )) {
+    // Never retain auth/login/register/password-reset fields so other users' details are never pre-filled
+    if (el.closest && (el.closest('#modal-auth') || el.closest('#modal-forgot-password'))) {
       return null;
     }
 
     const idOrName = el.id || el.name;
-    if (idOrName && (
-      String(idOrName).startsWith('auth-') ||
-      String(idOrName).startsWith('forgot-pw-') ||
-      /(otp|pin)/i.test(String(idOrName))
-    )) {
+    if (idOrName && (String(idOrName).startsWith('auth-') || String(idOrName).startsWith('forgot-pw-'))) {
       return null;
     }
     if (!idOrName) return null;
@@ -3429,11 +3321,6 @@ const MPRRetention = {
   attachGlobalDraftRetention() {
     if (typeof document === 'undefined' || this._attached) return;
     this._attached = true;
-
-    const policy = MPRStore.getRetentionPolicy();
-    if (policy && policy.autoSaveFormDrafts === false) {
-      this.clearAllDrafts();
-    }
 
     // 1. Auto-save every customer & admin input as they type
     document.addEventListener('input', (event) => {

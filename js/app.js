@@ -418,7 +418,6 @@ function completeAuthentication(user) {
   if (pendingAction?.type === 'receipt') viewDigitalReceipt(pendingAction.reservationId);
   if (pendingAction?.type === 'reschedule') openRescheduleModal(pendingAction.reservationId);
   if (pendingAction?.type === 'cancel') openCancelModal(pendingAction.reservationId);
-  if (pendingAction?.type === 'refund') openRefundModal(pendingAction.reservationId);
 }
 
 function setAuthMode(mode) {
@@ -1784,12 +1783,14 @@ function renderCustomerHome(container) {
 
     <!-- Combined Side-by-Side Section: Live Availability Calendar + Google Maps Pin Location -->
     ${(() => {
-      const lat = 14.7593962;
-      const lng = 121.0387011;
-      const exactCoords = `${lat},${lng}`;
-      const googleMapsPinUrl = `https://www.google.com/maps/search/?api=1&query=${exactCoords}`;
+      const exactPinLocation = "Michael's Private Resort, Blk 11 Lot 1 Beverly Hills St., Palmera Spring 4, Caloocan City";
+      const geocodeTarget = "Beverly Hills St., Palmera Spring 4, Caloocan City";
+      const exactCoords = "14.7593962,121.0387011";
+      const embedQuery = encodeURIComponent(`${exactCoords} (${exactPinLocation})`);
+      const searchPinQuery = encodeURIComponent(geocodeTarget);
+      const googleMapsPinUrl = `https://www.google.com/maps/search/?api=1&query=${searchPinQuery}`;
       const googleMapsDirectionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${exactCoords}`;
-      const googleMapsEmbedUrl = `https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d1929.0!2d${lng}!3d${lat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMTTCsDQ1JzMzLjgiTiAxMjHCsDAyJzE5LjMiRQ!5e0!3m2!1sen!2sph!4v1700000000000!5m2!1sen!2sph`;
+      const googleMapsEmbedUrl = `https://maps.google.com/maps?q=${embedQuery}&ll=${exactCoords}&t=&z=18&ie=UTF8&iwloc=B&output=embed`;
 
       return `
     <section class="home-calendar-section" id="availability-section" style="padding:48px 24px; border-top:1px solid var(--border-light); border-bottom:1px solid var(--border-light);">
@@ -2703,17 +2704,6 @@ function openOtpModal(targetEmail, name) {
   // Start 60-second cooldown timer
   startOtpTimer(60);
 
-  // Ensure all 6 OTP boxes start completely blank before opening modal
-  for (let i = 1; i <= 6; i++) {
-    const box = document.getElementById('otp-box-' + i);
-    if (box) {
-      box.value = '';
-      box.classList.remove('is-filled');
-      box.setAttribute('autocomplete', 'one-time-code');
-    }
-  }
-  if (errEl) errEl.textContent = '';
-
   // Setup input auto-advance and keyboard handlers
   setupOtpInputHandlers();
 
@@ -3133,60 +3123,20 @@ function selectPaymentType(type) {
   renderCustomerView();
 }
 
-function compressProofImageDataUrl(dataUrl, maxDim = 900, quality = 0.72) {
-  return new Promise((resolve) => {
-    if (!dataUrl || !dataUrl.startsWith('data:image/')) {
-      resolve(dataUrl);
-      return;
-    }
-    const img = new Image();
-    img.onload = function () {
-      let { width, height } = img;
-      if (width > maxDim || height > maxDim) {
-        if (width >= height) {
-          height = Math.round((height * maxDim) / width);
-          width = maxDim;
-        } else {
-          width = Math.round((width * maxDim) / height);
-          height = maxDim;
-        }
-      }
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        resolve(dataUrl);
-        return;
-      }
-      ctx.drawImage(img, 0, 0, width, height);
-      try {
-        resolve(canvas.toDataURL('image/jpeg', quality));
-      } catch (err) {
-        resolve(dataUrl);
-      }
-    };
-    img.onerror = function () { resolve(dataUrl); };
-    img.src = dataUrl;
-  });
-}
-
 function handleProofFileUpload(event) {
   const file = event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = async function (e) {
-    const rawDataUrl = e.target.result;
-    const compressedUrl = await compressProofImageDataUrl(rawDataUrl);
-    AppState.bookingWizard.proofOfPaymentUrl = compressedUrl;
+  reader.onload = function (e) {
+    AppState.bookingWizard.proofOfPaymentUrl = e.target.result;
     AppState.bookingWizard.proofOfPaymentName = file.name;
     const preview = document.getElementById('bw-proof-preview');
     if (preview) {
-      preview.innerHTML = `<img src="${compressedUrl}" alt="Proof Preview" />`;
+      preview.innerHTML = `<img src="${e.target.result}" alt="Proof Preview" />`;
     }
     // Automatically trigger Optical Character Recognition (OCR) to read GCash Ref No.
     if (typeof scanGcashReceiptOCR === 'function') {
-      scanGcashReceiptOCR(rawDataUrl);
+      scanGcashReceiptOCR(e.target.result);
     }
   };
   reader.readAsDataURL(file);
@@ -3196,13 +3146,12 @@ function handleValidIdFileUpload(event) {
   const file = event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = async function (e) {
-    const compressedUrl = await compressProofImageDataUrl(e.target.result);
-    AppState.bookingWizard.validIdUrl = compressedUrl;
+  reader.onload = function (e) {
+    AppState.bookingWizard.validIdUrl = e.target.result;
     AppState.bookingWizard.validIdName = file.name;
     const preview = document.getElementById('bw-id-preview');
     if (preview) {
-      preview.innerHTML = `<img src="${compressedUrl}" alt="ID Preview" />`;
+      preview.innerHTML = `<img src="${e.target.result}" alt="ID Preview" />`;
     }
   };
   reader.readAsDataURL(file);
@@ -3521,18 +3470,11 @@ function renderCustomerReservations(container) {
                 <span class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; padding:6px 10px;">⏳ Cancellation Pending Admin Review</span>
               ` : r.pendingAction === 'reschedule_requested' ? `
                 <span class="badge" style="background:#fef3c7; color:#92400e; border:1px solid #fde68a; padding:6px 10px;">⏳ Reschedule Pending (${formatDateDisplay(r.requestedDate)})</span>
-              ` : r.pendingAction === 'refund_requested' ? `
-                <span class="badge" style="background:#f5f3ff; color:#5b21b6; border:1px solid #ddd6fe; padding:6px 10px;">⏳ Refund Pending (GCash: ${r.refundGcashNumber || '—'})</span>
               ` : (['Confirmed', 'Pending'].includes(r.status) ? `
                 <button class="btn-secondary" style="font-size:0.85rem;" onclick="openRescheduleModal('${r.id}')">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
                   Reschedule
                 </button>
-                ${Number(r.amountPaid) > 0 && r.paymentStatus !== 'Refunded' ? `
-                  <button class="btn-secondary" style="font-size:0.85rem; color:#6d28d9; border-color:#ddd6fe;" onclick="openRefundModal('${r.id}')">
-                    Refund
-                  </button>
-                ` : ''}
                 <button class="btn-secondary" style="font-size:0.85rem; color:#b91c1c; border-color:#f8c9c9;" onclick="openCancelModal('${r.id}')">
                   Cancel
                 </button>
@@ -4237,9 +4179,8 @@ function renderAdminReservations(container) {
                 </td>
                 <td style="text-align:right;">
                   ${r.pendingAction ? `
-                    <div style="margin-bottom:6px; padding:4px 8px; border-radius:6px; background:${r.pendingAction === 'refund_requested' ? '#f5f3ff' : '#fef3c7'}; border:1px solid ${r.pendingAction === 'refund_requested' ? '#ddd6fe' : '#fde68a'}; font-size:0.72rem; color:${r.pendingAction === 'refund_requested' ? '#5b21b6' : '#92400e'}; text-align:left;">
-                      <strong>${r.pendingAction === 'reschedule_requested' ? `⏳ Reschedule → ${formatDateDisplay(r.requestedDate)}` : r.pendingAction === 'refund_requested' ? `⏳ Refund Request (${formatPHP(r.amountPaid)})` : '⏳ Cancel Request'}</strong>
-                      ${r.pendingAction === 'refund_requested' && r.refundGcashNumber ? `<div style="margin-top:2px; font-weight:700;">GCash: ${r.refundGcashNumber}</div>` : ''}
+                    <div style="margin-bottom:6px; padding:4px 8px; border-radius:6px; background:#fef3c7; border:1px solid #fde68a; font-size:0.72rem; color:#92400e; text-align:left;">
+                      <strong>${r.pendingAction === 'reschedule_requested' ? `⏳ Reschedule → ${formatDateDisplay(r.requestedDate)}` : '⏳ Cancel Request'}</strong>
                       ${r.requestedReason ? `<div style="margin-top:2px; opacity:0.9;">Reason: ${r.requestedReason}</div>` : ''}
                     </div>
                   ` : ''}
@@ -4250,9 +4191,6 @@ function renderAdminReservations(container) {
                     ` : r.pendingAction === 'reschedule_requested' ? `
                       <button class="btn-primary" onclick="adminReviewCustomerRequest('${r.id}', 'approve')">Accept Resched</button>
                       <button class="btn-secondary" style="color:#b91c1c;" onclick="adminReviewCustomerRequest('${r.id}', 'decline')">Reject Resched</button>
-                    ` : r.pendingAction === 'refund_requested' ? `
-                      <button class="btn-primary" style="background:#6d28d9; border-color:#6d28d9;" onclick="adminReviewCustomerRequest('${r.id}', 'approve')">Approve Refund</button>
-                      <button class="btn-secondary" style="color:#b91c1c;" onclick="adminReviewCustomerRequest('${r.id}', 'decline')">Reject Refund</button>
                     ` : ''}
                     <button class="btn-secondary" title="View Details &amp; Receipt" onclick="openReservationDetailModal('${r.id}')">View</button>
                     ${!r.pendingAction && r.status === 'Pending' ? `
@@ -4277,8 +4215,8 @@ function renderAdminReservations(container) {
     <div class="admin-card" style="margin-top:20px;">
       <div class="admin-card-head">
         <div>
-          <h3 style="margin:0; font-size:1rem; color:var(--text-title);">Cancel, Reschedule &amp; Refund Request Review Logs</h3>
-          <p style="margin:2px 0 0; font-size:0.78rem; color:var(--text-muted);">History of customer cancellation, reschedule &amp; refund requests (with GCash transfer details) and administrator review decisions.</p>
+          <h3 style="margin:0; font-size:1rem; color:var(--text-title);">Cancel &amp; Reschedule Request Review Logs</h3>
+          <p style="margin:2px 0 0; font-size:0.78rem; color:var(--text-muted);">History of customer cancellation &amp; reschedule requests and administrator review decisions.</p>
         </div>
         <div style="font-size:0.82rem; color:var(--text-muted);">Total Logs: <strong>${(data.requestReviewLogs || []).length}</strong></div>
       </div>
@@ -4289,34 +4227,25 @@ function renderAdminReservations(container) {
               <th>Booking Ref</th>
               <th>Customer</th>
               <th>Request Type</th>
-              <th>Date / Transfer Details</th>
+              <th>Date Details</th>
               <th>Reason</th>
               <th>Review Status</th>
               <th>Reviewed By / Time</th>
             </tr>
           </thead>
           <tbody>
-            ${(data.requestReviewLogs && data.requestReviewLogs.length > 0) ? data.requestReviewLogs.map(log => {
-              const isReschedLog = log.requestType === 'Reschedule Request';
-              const isRefundLog = log.requestType === 'Refund Request';
-              const typeBadgeBg = isReschedLog ? '#e0f2fe' : (isRefundLog ? '#ede9fe' : '#fee2e2');
-              const typeBadgeColor = isReschedLog ? '#0369a1' : (isRefundLog ? '#6d28d9' : '#b91c1c');
-              return `
+            ${(data.requestReviewLogs && data.requestReviewLogs.length > 0) ? data.requestReviewLogs.map(log => `
               <tr>
                 <td><strong>${log.bookingRef}</strong></td>
                 <td>${log.customerName}</td>
-                <td><span class="badge" style="background:${typeBadgeBg}; color:${typeBadgeColor};">${log.requestType}</span></td>
-                <td style="font-size:0.82rem;">
-                  ${log.requestedDate ? `${formatDateDisplay(log.currentDate)} → <strong>${formatDateDisplay(log.requestedDate)}</strong>` : formatDateDisplay(log.currentDate)}
-                  ${isRefundLog && log.gcashNumber ? `<div style="margin-top:3px; color:#6d28d9; font-weight:700;">GCash: ${log.gcashNumber}${log.refundAmount ? ` (${formatPHP(log.refundAmount)})` : ''}</div>` : ''}
-                </td>
+                <td><span class="badge" style="background:${log.requestType === 'Reschedule Request' ? '#e0f2fe' : '#fee2e2'}; color:${log.requestType === 'Reschedule Request' ? '#0369a1' : '#b91c1c'};">${log.requestType}</span></td>
+                <td style="font-size:0.82rem;">${log.requestedDate ? `${formatDateDisplay(log.currentDate)} → <strong>${formatDateDisplay(log.requestedDate)}</strong>` : formatDateDisplay(log.currentDate)}</td>
                 <td style="font-size:0.82rem; max-width:220px;">${log.reason || '—'}</td>
                 <td><span class="badge" style="background:${log.status === 'Approved' ? '#dcfce7' : log.status === 'Pending Review' ? '#fef3c7' : '#f1f5f9'}; color:${log.status === 'Approved' ? '#166534' : log.status === 'Pending Review' ? '#92400e' : '#334155'};">${log.status}</span></td>
                 <td style="font-size:0.78rem; color:var(--text-muted);">${log.reviewedBy || '—'}<br>${log.reviewedAt !== '—' ? log.reviewedAt : log.requestedAt}</td>
               </tr>
-              `;
-            }).join('') : `
-              <tr><td colspan="7" style="text-align:center; padding:24px; color:var(--text-muted);">No cancellation, reschedule, or refund request logs yet.</td></tr>
+            `).join('') : `
+              <tr><td colspan="7" style="text-align:center; padding:24px; color:var(--text-muted);">No cancellation or reschedule request logs yet.</td></tr>
             `}
           </tbody>
         </table>
@@ -7173,16 +7102,44 @@ function inspectProofDocument(id, kind) {
   }
 }
 
+function renderVerificationProofsGrid(res) {
+  if (!res) return '';
+  const proofUrl = res.proofOfPaymentUrl || 'assets/images/resort_hero.jpg';
+  const idUrl = res.validIdUrl || 'assets/images/resort_common.jpg';
+
+  return `
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; margin-bottom:16px;">
+      <div style="padding:12px; background:#f8faf9; border:1px solid var(--border-light); border-radius:10px;">
+        <div style="font-size:0.8rem; font-weight:700; color:var(--text-title); margin-bottom:8px;">GCash Proof of Payment</div>
+        <div style="width:100%; height:190px; border-radius:8px; overflow:hidden; border:1px solid var(--border-medium); cursor:pointer; background:#f1f5f9;" onclick="inspectProofDocument('${res.id}', 'proof')">
+          <img src="${proofUrl}" alt="GCash Proof of Payment" style="width:100%; height:100%; object-fit:contain;" />
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:0.75rem; color:var(--text-muted);">
+          <span>Click image to inspect</span>
+          <a href="${proofUrl}" download="gcash-proof-${res.id}.png" style="color:var(--primary); font-weight:600; text-decoration:none;">Download</a>
+        </div>
+      </div>
+
+      <div style="padding:12px; background:#f8faf9; border:1px solid var(--border-light); border-radius:10px;">
+        <div style="font-size:0.8rem; font-weight:700; color:var(--text-title); margin-bottom:8px;">Valid ID (${res.idType || 'Government ID'})</div>
+        <div style="width:100%; height:190px; border-radius:8px; overflow:hidden; border:1px solid var(--border-medium); cursor:pointer; background:#f1f5f9;" onclick="inspectProofDocument('${res.id}', 'id')">
+          <img src="${idUrl}" alt="Valid ID Photo" style="width:100%; height:100%; object-fit:contain;" />
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:0.75rem; color:var(--text-muted);">
+          <span>Click image to inspect</span>
+          <a href="${idUrl}" download="valid-id-${res.id}.png" style="color:var(--primary); font-weight:600; text-decoration:none;">Download</a>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function openCustomerProofsModal(id) {
   if (!requireReservationAccess(id, { type: 'view', reservationId: id })) return;
   const data = MPRStore.get();
   const res = (data.reservations || []).find(r => r.id === id);
   if (!res) return;
 
-  const hasRealProof = Boolean(res.proofOfPaymentUrl && !String(res.proofOfPaymentUrl).includes('assets/images/resort_'));
-  const hasRealId = Boolean(res.validIdUrl && !String(res.validIdUrl).includes('assets/images/resort_'));
-  const proofUrl = hasRealProof ? res.proofOfPaymentUrl : '';
-  const idUrl = hasRealId ? res.validIdUrl : '';
   const content = document.getElementById('res-detail-content');
   if (!content) return;
 
@@ -7195,40 +7152,10 @@ function openCustomerProofsModal(id) {
       <button class="btn-secondary" style="font-size:0.8rem;" onclick="closeModal('modal-res-detail'); viewDigitalReceipt('${res.id}');">View Receipt</button>
     </div>
 
-    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px;">
-      <div style="padding:12px; background:#f8faf9; border:1px solid var(--border-light); border-radius:10px;">
-        <div style="font-size:0.8rem; font-weight:700; color:var(--text-title); margin-bottom:8px;">GCash Proof of Payment</div>
-        ${hasRealProof ? `
-          <div style="width:100%; height:190px; border-radius:8px; overflow:hidden; border:1px solid var(--border-medium); cursor:pointer; background:#f1f5f9;" onclick="inspectProofDocument('${res.id}', 'proof')">
-            <img src="${proofUrl}" alt="GCash Proof of Payment" style="width:100%; height:100%; object-fit:contain;" />
-          </div>
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:0.75rem; color:var(--text-muted);">
-            <span>Click image to inspect</span>
-            <a href="${proofUrl}" download="gcash-proof-${res.id}.jpg" style="color:var(--primary); font-weight:600; text-decoration:none;">Download</a>
-          </div>
-        ` : `
-          <div style="width:100%; height:190px; border-radius:8px; border:1px dashed var(--border-medium); background:#f1f5f9; display:flex; align-items:center; justify-content:center; text-align:center; padding:12px; font-size:0.8rem; color:var(--text-muted);">
-            No GCash proof image uploaded for this booking.
-          </div>
-        `}
-      </div>
+    ${renderVerificationProofsGrid(res)}
 
-      <div style="padding:12px; background:#f8faf9; border:1px solid var(--border-light); border-radius:10px;">
-        <div style="font-size:0.8rem; font-weight:700; color:var(--text-title); margin-bottom:8px;">Valid ID (${res.idType || 'Government ID'})</div>
-        ${hasRealId ? `
-          <div style="width:100%; height:190px; border-radius:8px; overflow:hidden; border:1px solid var(--border-medium); cursor:pointer; background:#f1f5f9;" onclick="inspectProofDocument('${res.id}', 'id')">
-            <img src="${idUrl}" alt="Valid ID Photo" style="width:100%; height:100%; object-fit:contain;" />
-          </div>
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:0.75rem; color:var(--text-muted);">
-            <span>Click image to inspect</span>
-            <a href="${idUrl}" download="valid-id-${res.id}.jpg" style="color:var(--primary); font-weight:600; text-decoration:none;">Download</a>
-          </div>
-        ` : `
-          <div style="width:100%; height:190px; border-radius:8px; border:1px dashed var(--border-medium); background:#f1f5f9; display:flex; align-items:center; justify-content:center; text-align:center; padding:12px; font-size:0.8rem; color:var(--text-muted);">
-            No Valid ID image uploaded for this booking.
-          </div>
-        `}
-      </div>
+    <div style="display:flex; justify-content:flex-end;">
+      <button class="btn-secondary" onclick="closeModal('modal-res-detail')">Close</button>
     </div>
   `;
 
@@ -7265,6 +7192,11 @@ function openReservationDetailModal(id) {
       <div class="summary-row"><span class="summary-label">GCash Reference:</span><span style="font-family:monospace; font-weight:700;">${res.gcashRefNumber || 'N/A'}</span></div>
     </div>
 
+    <div style="margin-bottom:18px;">
+      <div style="font-size:0.85rem; font-weight:700; color:var(--text-title); margin-bottom:10px;">Verification Documents</div>
+      ${renderVerificationProofsGrid(res)}
+    </div>
+
     <div style="display:flex; gap:10px; justify-content:flex-end;">
       ${res.status === 'Pending' ? `
         <button class="btn-primary" onclick="adminConfirmReservation('${res.id}'); closeModal('modal-res-detail');">Confirm Reservation</button>
@@ -7290,18 +7222,17 @@ function adminReviewCustomerRequest(id, decision) {
 
   const isApprove = decision === 'approve';
   const isResched = reservation.pendingAction === 'reschedule_requested';
-  const isRefund = reservation.pendingAction === 'refund_requested';
   pendingReservationAction = { id, action: 'review_request', decision };
 
   const icon = document.getElementById('res-action-modal-icon');
   const title = document.getElementById('res-action-modal-title');
   const body = document.getElementById('res-action-modal-body');
   const execBtn = document.getElementById('btn-execute-reservation-action');
-  const isDanger = (isApprove && !isResched && !isRefund) || (!isApprove && (isResched || isRefund));
+  const isDanger = (isApprove && !isResched) || (!isApprove && isResched);
 
   if (icon) {
-    icon.style.background = isRefund && isApprove ? '#ede9fe' : (isDanger ? '#fee2e2' : '#e8f5ec');
-    icon.style.color = isRefund && isApprove ? '#6d28d9' : (isDanger ? '#dc2626' : '#16a34a');
+    icon.style.background = isDanger ? '#fee2e2' : '#e8f5ec';
+    icon.style.color = isDanger ? '#dc2626' : '#16a34a';
     icon.innerHTML = isDanger
       ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>'
       : '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="20 6 9 17 4 12"></polyline></svg>';
@@ -7309,20 +7240,16 @@ function adminReviewCustomerRequest(id, decision) {
 
   const actionTitle = isResched
     ? (isApprove ? 'Approve Reschedule Request' : 'Cancel Reschedule Request')
-    : isRefund
-      ? (isApprove ? 'Approve Refund & GCash Transfer' : 'Decline Refund Request')
-      : (isApprove ? 'Approve Cancellation Request' : 'Cancel Cancellation Request');
+    : (isApprove ? 'Approve Cancellation Request' : 'Cancel Cancellation Request');
   const btnText = isResched
     ? (isApprove ? 'Yes, Reschedule Booking' : 'Yes, Cancel Resched Request')
-    : isRefund
-      ? (isApprove ? 'Yes, Approve & Mark Refunded' : 'Yes, Decline Refund Request')
-      : (isApprove ? 'Yes, Approve Cancellation' : 'Yes, Cancel Cancel Request');
+    : (isApprove ? 'Yes, Approve Cancellation' : 'Yes, Cancel Cancel Request');
 
   if (title) title.textContent = actionTitle;
   if (execBtn) {
     execBtn.textContent = btnText;
-    execBtn.style.background = isRefund && isApprove ? '#6d28d9' : (isDanger ? '#dc2626' : '#16a34a');
-    execBtn.style.borderColor = isRefund && isApprove ? '#6d28d9' : (isDanger ? '#dc2626' : '#16a34a');
+    execBtn.style.background = isDanger ? '#dc2626' : '#16a34a';
+    execBtn.style.borderColor = isDanger ? '#dc2626' : '#16a34a';
   }
   if (body) {
     body.innerHTML = `
@@ -7331,38 +7258,31 @@ function adminReviewCustomerRequest(id, decision) {
         <div><strong>Customer:</strong> ${reservation.customerName}</div>
         <div><strong>Current Date:</strong> ${formatDateDisplay(reservation.date)}</div>
         ${isResched ? `<div><strong>Requested New Date:</strong> ${formatDateDisplay(reservation.requestedDate)}</div>` : ''}
-        ${isRefund ? `
-          <div><strong>Refund Amount:</strong> <span style="color:#1d6e3c; font-weight:700;">${formatPHP(reservation.amountPaid)}</span></div>
-          <div><strong>Customer GCash Number:</strong> <span style="color:#6d28d9; font-weight:800;">${reservation.refundGcashNumber || 'Not provided'}</span></div>
-        ` : ''}
         <div><strong>Reason:</strong> ${reservation.requestedReason || '—'}</div>
       </div>
       <p style="margin:0; font-size:0.84rem; color:var(--text-body);">
         ${isApprove
         ? (isResched
           ? `Are you sure you want to reschedule this booking to <strong>${formatDateDisplay(reservation.requestedDate)}</strong> and notify the customer via SMS?`
-          : isRefund
-            ? `Please ensure you send the refund of <strong>${formatPHP(reservation.amountPaid)}</strong> to GCash <strong>${reservation.refundGcashNumber || 'N/A'}</strong> as soon as possible. Confirming will mark this booking as Refunded &amp; Cancelled and notify the customer via SMS.`
-            : `Are you sure you want to approve this cancellation, refund any paid amount, and notify the customer via SMS?`)
-        : `Are you sure you want to decline the user's ${isResched ? 'reschedule' : (isRefund ? 'refund' : 'cancellation')} request? The booking will remain active on <strong>${formatDateDisplay(reservation.date)}</strong> and the customer will be notified via SMS.`}
+          : `Are you sure you want to approve this cancellation, refund any paid amount, and notify the customer via SMS?`)
+        : `Are you sure you want to cancel the user's ${isResched ? 'reschedule' : 'cancellation'} request? The booking will remain active on <strong>${formatDateDisplay(reservation.date)}</strong> and the customer will be notified via SMS.`}
       </p>
     `;
   }
   openModal('modal-confirm-reservation-action');
 }
 
-// 3. Reschedule, Cancel & Refund Modals (Reason + 2-Step Confirmation + Admin Review)
+// 3. Reschedule & Cancel Modals (Reason + 2-Step Confirmation + Admin Review)
 function toggleCustomReasonField(kind) {
-  const selectEl = document.getElementById(`${kind}-reason-select`);
-  const wrapEl = document.getElementById(`${kind}-custom-reason-wrap`);
+  const selectEl = document.getElementById(kind === 'reschedule' ? 'reschedule-reason-select' : 'cancel-reason-select');
+  const wrapEl = document.getElementById(kind === 'reschedule' ? 'reschedule-custom-reason-wrap' : 'cancel-custom-reason-wrap');
   if (!selectEl || !wrapEl) return;
   wrapEl.style.display = selectEl.value === 'Other' ? 'block' : 'none';
 }
 
 function getSelectedModalReason(kind) {
-  const selectEl = document.getElementById(`${kind}-reason-select`);
-  const textId = kind === 'reschedule' ? 'reschedule-custom-reason' : (kind === 'refund' ? 'refund-reason' : 'cancel-reason');
-  const textEl = document.getElementById(textId);
+  const selectEl = document.getElementById(kind === 'reschedule' ? 'reschedule-reason-select' : 'cancel-reason-select');
+  const textEl = document.getElementById(kind === 'reschedule' ? 'reschedule-custom-reason' : 'cancel-reason');
   if (!selectEl || !selectEl.value) return '';
   if (selectEl.value === 'Other') {
     return textEl ? textEl.value.trim() : '';
@@ -7384,7 +7304,6 @@ function setModalConfirmStep(kind, step) {
 
 function setRescheduleStep(step) { setModalConfirmStep('reschedule', step); }
 function setCancelStep(step) { setModalConfirmStep('cancel', step); }
-function setRefundStep(step) { setModalConfirmStep('refund', step); }
 
 let currentRescheduleId = null;
 function openRescheduleModal(id) {
@@ -7508,80 +7427,6 @@ function confirmAndSubmitCancellation() {
 
   closeModal('modal-cancel');
   showToast(`Cancellation request for ${currentCancelId} submitted for admin review!`, 'ℹ');
-
-  if (AppState.currentPortal === 'customer') renderCustomerView();
-  else renderAdminView();
-}
-
-// 4b. Refund Request Modal
-let currentRefundId = null;
-function openRefundModal(id) {
-  if (!requireReservationAccess(id, { type: 'refund', reservationId: id })) return;
-  currentRefundId = id;
-  const data = MPRStore.get();
-  const res = data.reservations.find(r => r.id === id);
-  if (!res) return;
-
-  document.getElementById('refund-ref').innerText = `${res.id} (${res.customerName} - ${formatDateDisplay(res.date)})`;
-  const amtEl = document.getElementById('refund-amount-display');
-  if (amtEl) amtEl.innerText = formatPHP(res.amountPaid);
-
-  const gcashEl = document.getElementById('refund-gcash-number');
-  if (gcashEl) gcashEl.value = '';
-  const sel = document.getElementById('refund-reason-select');
-  const custom = document.getElementById('refund-reason');
-  if (sel) sel.value = '';
-  if (custom) custom.value = '';
-  toggleCustomReasonField('refund');
-  setRefundStep(1);
-  openModal('modal-refund');
-}
-
-function normalizeGcashNumber(raw) {
-  const digits = String(raw || '').replace(/\D/g, '');
-  if (digits.length === 11 && digits.startsWith('09')) return digits;
-  if (digits.length === 12 && digits.startsWith('639')) return '0' + digits.slice(2);
-  if (digits.length === 10 && digits.startsWith('9')) return '0' + digits;
-  return '';
-}
-
-function submitRefundRequest() {
-  if (!requireReservationAccess(currentRefundId, { type: 'refund', reservationId: currentRefundId })) return;
-  const gcashRaw = document.getElementById('refund-gcash-number')?.value || '';
-  const gcashNumber = normalizeGcashNumber(gcashRaw);
-  if (!gcashNumber) {
-    showToast('Please enter a valid 11-digit GCash mobile number (e.g. 09171234567).', '!');
-    return;
-  }
-
-  const reason = getSelectedModalReason('refund');
-  if (!reason) {
-    showToast('Please select or enter a reason for your refund request.', '!');
-    return;
-  }
-
-  const res = MPRStore.get().reservations.find(r => r.id === currentRefundId);
-  const summaryEl = document.getElementById('refund-confirm-summary');
-  if (summaryEl) {
-    summaryEl.innerText = `Reservation ${currentRefundId} | Refund Amount: ${formatPHP(res?.amountPaid || 0)} | GCash: ${gcashNumber} | Reason: ${reason}`;
-  }
-  setRefundStep(2);
-}
-
-function confirmAndSubmitRefundRequest() {
-  if (!requireReservationAccess(currentRefundId, { type: 'refund', reservationId: currentRefundId })) return;
-  const gcashNumber = normalizeGcashNumber(document.getElementById('refund-gcash-number')?.value || '');
-  const reason = getSelectedModalReason('refund');
-  if (!gcashNumber || !reason) return;
-
-  MPRStore.requestReservationChange(currentRefundId, {
-    type: 'refund',
-    refundGcashNumber: gcashNumber,
-    reason
-  });
-
-  closeModal('modal-refund');
-  showToast(`Refund request for ${currentRefundId} (GCash: ${gcashNumber}) submitted for admin review!`, 'ℹ');
 
   if (AppState.currentPortal === 'customer') renderCustomerView();
   else renderAdminView();
